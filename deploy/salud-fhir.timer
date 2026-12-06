@@ -1,0 +1,11 @@
+[Unit]
+Description=Revisión semanal de documentos clínicos nuevos
+
+[Timer]
+# Si el equipo se apaga a menudo: con Persistent=true, si estaba apagado a la hora, se ejecuta al encender.
+OnCalendar=Mon *-*-* 09:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

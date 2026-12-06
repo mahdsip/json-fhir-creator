@@ -1,0 +1,25 @@
+# Copia a ~/.config/salud-fhir/config.toml (permisos 600) o usa `salud-fhir init --source RUTA`.
+# El fichero real NO va a git: puede llevar nombres y fechas de nacimiento.
+source_dir = "/ruta/a/la/carpeta/salud"
+
+[ollama]
+url = "http://127.0.0.1:11434"
+modelo = "glm4:9b"
+
+[opciones]
+extensiones = ["pdf", "jpg", "jpeg", "png", "tif", "tiff", "txt", "md"]
+ocr_idioma = "spa"
+# excluir_carpetas = ["Descargas"]
+# true: los FHIR salen "final" con la etiqueta aprobado_auto (sin revisión humana) en vez de borrador.
+# Revisar después: salud-fhir aprobar RUTA (pasa a "revisado").
+# aprobacion_automatica = true
+
+# Una sección por persona. La clave es el nombre de la carpeta de primer nivel dentro de `source_dir`.
+[personas."Familiar_1"]
+nombre = "Nombre"
+apellidos = "Apellidos"
+nacimiento = "1980-01-31"
+sexo = "female"          # male | female | other | unknown
+grupo_sanguineo = "A+"   # opcional
+
+[personas."Familiar_2"]

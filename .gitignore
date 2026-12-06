@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Real configuration and any health data stay out of git.
+config.toml
+*.fhir.json
+FHIR/
+*.bak*
+
+# Terraform: providers, local backend config (bucket name) and any state or variables.
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
+dist/
+*.egg-info/

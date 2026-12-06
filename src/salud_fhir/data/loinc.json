@@ -1,0 +1,663 @@
+{
+ "_comment": "Curated lab/vital sign codes. Codes are verified against a LOINC terminology server by `salud-fhir verify-loinc`. The LLM never chooses a code: unknown tests are written with text only.",
+ "entries": [
+  {
+   "code": "718-7",
+   "aliases": [
+    "hemoglobina",
+    "hb"
+   ],
+   "units": "mass_conc",
+   "display": "Hemoglobin [Mass/volume] in Blood"
+  },
+  {
+   "code": "4544-3",
+   "aliases": [
+    "hematocrito",
+    "hto",
+    "hct"
+   ],
+   "units": "fraction",
+   "display": "Hematocrit [Volume Fraction] of Blood by Automated count"
+  },
+  {
+   "code": "789-8",
+   "aliases": [
+    "hematies",
+    "eritrocitos",
+    "recuento de hematies",
+    "globulos rojos"
+   ],
+   "units": "count_vol",
+   "display": "Erythrocytes [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "6690-2",
+   "aliases": [
+    "leucocitos",
+    "globulos blancos",
+    "recuento de leucocitos"
+   ],
+   "units": "count_vol",
+   "display": "Leukocytes [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "777-3",
+   "aliases": [
+    "plaquetas",
+    "recuento de plaquetas"
+   ],
+   "units": "count_vol",
+   "display": "Platelets [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "787-2",
+   "aliases": [
+    "vcm",
+    "volumen corpuscular medio"
+   ],
+   "units": "fl",
+   "display": "MCV [Entitic mean volume] in Red Blood Cells by Automated count"
+  },
+  {
+   "code": "785-6",
+   "aliases": [
+    "hcm",
+    "hemoglobina corpuscular media"
+   ],
+   "units": "pg",
+   "display": "MCH [Entitic mass] by Automated count"
+  },
+  {
+   "code": "786-4",
+   "aliases": [
+    "chcm",
+    "concentracion de hemoglobina corpuscular media"
+   ],
+   "units": "mass_conc",
+   "display": "MCHC [Entitic Mass/volume] in Red Blood Cells by Automated count"
+  },
+  {
+   "code": "788-0",
+   "aliases": [
+    "rdw",
+    "ancho de distribucion eritrocitaria",
+    "ide"
+   ],
+   "units": "percent",
+   "display": "Erythrocyte [DistWidth] in Blood by Automated count"
+  },
+  {
+   "code": "751-8",
+   "aliases": [
+    "neutrofilos"
+   ],
+   "units": "count_vol",
+   "display": "Neutrophils [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "731-0",
+   "aliases": [
+    "linfocitos"
+   ],
+   "units": "count_vol",
+   "display": "Lymphocytes [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "742-7",
+   "aliases": [
+    "monocitos"
+   ],
+   "units": "count_vol",
+   "display": "Monocytes [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "711-2",
+   "aliases": [
+    "eosinofilos"
+   ],
+   "units": "count_vol",
+   "display": "Eosinophils [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "704-7",
+   "aliases": [
+    "basofilos"
+   ],
+   "units": "count_vol",
+   "display": "Basophils [#/volume] in Blood by Automated count"
+  },
+  {
+   "code": "770-8",
+   "aliases": [
+    "neutrofilos"
+   ],
+   "units": "percent",
+   "display": "Neutrophils/Leukocytes in Blood by Automated count"
+  },
+  {
+   "code": "736-9",
+   "aliases": [
+    "linfocitos"
+   ],
+   "units": "percent",
+   "display": "Lymphocytes/Leukocytes in Blood by Automated count"
+  },
+  {
+   "code": "5905-5",
+   "aliases": [
+    "monocitos"
+   ],
+   "units": "percent",
+   "display": "Monocytes/Leukocytes in Blood by Automated count"
+  },
+  {
+   "code": "713-8",
+   "aliases": [
+    "eosinofilos"
+   ],
+   "units": "percent",
+   "display": "Eosinophils/Leukocytes in Blood by Automated count"
+  },
+  {
+   "code": "706-2",
+   "aliases": [
+    "basofilos"
+   ],
+   "units": "percent",
+   "display": "Basophils/Leukocytes in Blood by Automated count"
+  },
+  {
+   "code": "2345-7",
+   "aliases": [
+    "glucosa",
+    "glucemia",
+    "glucosa basal",
+    "glucosa en ayunas"
+   ],
+   "units": "mass_conc",
+   "display": "Glucose [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "4548-4",
+   "aliases": [
+    "hemoglobina glicosilada",
+    "hemoglobina glicada",
+    "hba1c",
+    "hb a1c"
+   ],
+   "units": "percent",
+   "display": "Hemoglobin A1c/Hemoglobin.total in Blood"
+  },
+  {
+   "code": "2093-3",
+   "aliases": [
+    "colesterol total",
+    "colesterol"
+   ],
+   "units": "mass_conc",
+   "display": "Cholesterol [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2085-9",
+   "aliases": [
+    "colesterol hdl",
+    "hdl",
+    "hdl colesterol",
+    "colesterol hdl"
+   ],
+   "units": "mass_conc",
+   "display": "Cholesterol in HDL [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "13457-7",
+   "aliases": [
+    "colesterol ldl",
+    "ldl",
+    "ldl colesterol",
+    "colesterol ldl calculado"
+   ],
+   "units": "mass_conc",
+   "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation"
+  },
+  {
+   "code": "2571-8",
+   "aliases": [
+    "trigliceridos"
+   ],
+   "units": "mass_conc",
+   "display": "Triglyceride [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2160-0",
+   "aliases": [
+    "creatinina"
+   ],
+   "units": "mass_conc",
+   "display": "Creatinine [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "3091-6",
+   "aliases": [
+    "urea"
+   ],
+   "units": "mass_conc",
+   "display": "Urea [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "3084-1",
+   "aliases": [
+    "acido urico",
+    "urato"
+   ],
+   "units": "mass_conc",
+   "display": "Urate [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1742-6",
+   "aliases": [
+    "alt",
+    "gpt",
+    "alanina aminotransferasa",
+    "alat",
+    "transaminasa gpt"
+   ],
+   "units": "enzyme",
+   "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1920-8",
+   "aliases": [
+    "ast",
+    "got",
+    "aspartato aminotransferasa",
+    "asat",
+    "transaminasa got"
+   ],
+   "units": "enzyme",
+   "display": "Aspartate aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2324-2",
+   "aliases": [
+    "ggt",
+    "gamma glutamil transferasa",
+    "gamma gt",
+    "gamma-glutamil transferasa"
+   ],
+   "units": "enzyme",
+   "display": "Gamma glutamyl transferase [Enzymatic activity/volume] in Serum or Plasma"
+  },
+  {
+   "code": "6768-6",
+   "aliases": [
+    "fosfatasa alcalina",
+    "fa"
+   ],
+   "units": "enzyme",
+   "display": "Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1975-2",
+   "aliases": [
+    "bilirrubina total",
+    "bilirrubina"
+   ],
+   "units": "mass_conc",
+   "display": "Bilirubin.total [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1968-7",
+   "aliases": [
+    "bilirrubina directa"
+   ],
+   "units": "mass_conc",
+   "display": "Bilirubin.direct [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2951-2",
+   "aliases": [
+    "sodio",
+    "na"
+   ],
+   "units": "mono_mol",
+   "display": "Sodium [Moles/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2823-3",
+   "aliases": [
+    "potasio",
+    "k"
+   ],
+   "units": "mono_mol",
+   "display": "Potassium [Moles/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2075-0",
+   "aliases": [
+    "cloro",
+    "cloruro",
+    "cl"
+   ],
+   "units": "mono_mol",
+   "display": "Chloride [Moles/volume] in Serum or Plasma"
+  },
+  {
+   "code": "17861-6",
+   "aliases": [
+    "calcio",
+    "ca"
+   ],
+   "units": "mass_conc",
+   "display": "Calcium [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2777-1",
+   "aliases": [
+    "fosforo",
+    "fosfato",
+    "fosforo inorganico"
+   ],
+   "units": "mass_conc",
+   "display": "Phosphate [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "19123-9",
+   "aliases": [
+    "magnesio",
+    "mg"
+   ],
+   "units": "mass_conc",
+   "display": "Magnesium [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1751-7",
+   "aliases": [
+    "albumina"
+   ],
+   "units": "mass_conc",
+   "display": "Albumin [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2885-2",
+   "aliases": [
+    "proteinas totales",
+    "proteina total"
+   ],
+   "units": "mass_conc",
+   "display": "Protein [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1988-5",
+   "aliases": [
+    "pcr",
+    "proteina c reactiva",
+    "proteina c-reactiva"
+   ],
+   "units": "mass_conc",
+   "display": "C reactive protein [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2498-4",
+   "aliases": [
+    "hierro",
+    "hierro serico",
+    "fe"
+   ],
+   "units": "mass_conc",
+   "display": "Iron [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2276-4",
+   "aliases": [
+    "ferritina"
+   ],
+   "units": "mass_conc",
+   "display": "Ferritin [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "3016-3",
+   "aliases": [
+    "tsh",
+    "tirotropina"
+   ],
+   "units": "iu_vol",
+   "display": "Thyrotropin [Units/volume] in Serum or Plasma"
+  },
+  {
+   "code": "3024-7",
+   "aliases": [
+    "t4 libre",
+    "tiroxina libre",
+    "ft4"
+   ],
+   "units": "mass_conc",
+   "display": "Thyroxine (T4) free [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "3051-0",
+   "aliases": [
+    "t3 libre",
+    "triyodotironina libre",
+    "ft3"
+   ],
+   "units": "mass_conc",
+   "display": "Triiodothyronine (T3) Free [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2132-9",
+   "aliases": [
+    "vitamina b12",
+    "cobalamina",
+    "b12"
+   ],
+   "units": "mass_conc",
+   "display": "Cobalamin (Vitamin B12) [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2284-8",
+   "aliases": [
+    "acido folico",
+    "folato",
+    "folatos"
+   ],
+   "units": "mass_conc",
+   "display": "Folate [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "62292-8",
+   "aliases": [
+    "vitamina d",
+    "25 oh vitamina d",
+    "25-hidroxivitamina d",
+    "25 hidroxi vitamina d",
+    "25 oh d"
+   ],
+   "units": "mass_conc",
+   "display": "25-Hydroxyvitamin D3+25-Hydroxyvitamin D2 [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "1989-3",
+   "aliases": [
+    "25 hidroxivitamina d3",
+    "vitamina d3"
+   ],
+   "units": "mass_conc",
+   "display": "25-hydroxyvitamin D3 [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "2857-1",
+   "aliases": [
+    "psa",
+    "antigeno prostatico especifico",
+    "psa total"
+   ],
+   "units": "mass_conc",
+   "display": "Prostate specific Ag [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "6301-6",
+   "aliases": [
+    "inr"
+   ],
+   "units": "inr",
+   "display": "INR in Platelet poor plasma by Coagulation assay"
+  },
+  {
+   "code": "8867-4",
+   "aliases": [
+    "frecuencia cardiaca",
+    "pulso",
+    "fc"
+   ],
+   "units": "bpm",
+   "category": "vital-signs",
+   "display": "Heart rate"
+  },
+  {
+   "code": "8480-6",
+   "aliases": [
+    "presion arterial sistolica",
+    "tension arterial sistolica",
+    "pas"
+   ],
+   "units": "mmhg",
+   "category": "vital-signs",
+   "display": "Systolic blood pressure"
+  },
+  {
+   "code": "8462-4",
+   "aliases": [
+    "presion arterial diastolica",
+    "tension arterial diastolica",
+    "pad"
+   ],
+   "units": "mmhg",
+   "category": "vital-signs",
+   "display": "Diastolic blood pressure"
+  },
+  {
+   "code": "29463-7",
+   "aliases": [
+    "peso",
+    "peso corporal"
+   ],
+   "units": "kg",
+   "category": "vital-signs",
+   "display": "Body weight"
+  },
+  {
+   "code": "8302-2",
+   "aliases": [
+    "talla",
+    "altura",
+    "estatura"
+   ],
+   "units": "length",
+   "category": "vital-signs",
+   "display": "Body height"
+  },
+  {
+   "code": "39156-5",
+   "aliases": [
+    "imc",
+    "indice de masa corporal"
+   ],
+   "units": "bmi",
+   "category": "vital-signs",
+   "display": "Body mass index (BMI) [Ratio]"
+  },
+  {
+   "code": "8310-5",
+   "aliases": [
+    "temperatura",
+    "temperatura corporal"
+   ],
+   "units": "cel",
+   "category": "vital-signs",
+   "display": "Body temperature"
+  },
+  {
+   "code": "59408-5",
+   "aliases": [
+    "saturacion de oxigeno",
+    "saturacion o2",
+    "spo2"
+   ],
+   "units": "percent",
+   "category": "vital-signs",
+   "display": "Oxygen saturation in Arterial blood by Pulse oximetry"
+  }
+ ],
+ "unit_groups": {
+  "mass_conc": [
+   "g/dL",
+   "g/L",
+   "mg/dL",
+   "mg/L",
+   "ug/dL",
+   "ug/L",
+   "ug/mL",
+   "ng/mL",
+   "ng/dL",
+   "ng/L",
+   "pg/mL"
+  ],
+  "mono_mol": [
+   "mmol/L",
+   "meq/L"
+  ],
+  "count_vol": [
+   "10*3/uL",
+   "10*6/uL",
+   "10*9/L",
+   "10*12/L",
+   "/uL",
+   "/mm3"
+  ],
+  "percent": [
+   "%"
+  ],
+  "fraction": [
+   "%",
+   "L/L"
+  ],
+  "enzyme": [
+   "U/L",
+   "[IU]/L"
+  ],
+  "iu_vol": [
+   "u[IU]/mL",
+   "m[IU]/L"
+  ],
+  "fl": [
+   "fL"
+  ],
+  "pg": [
+   "pg"
+  ],
+  "inr": [
+   "{INR}",
+   ""
+  ],
+  "bpm": [
+   "/min"
+  ],
+  "mmhg": [
+   "mm[Hg]"
+  ],
+  "kg": [
+   "kg"
+  ],
+  "length": [
+   "cm",
+   "m"
+  ],
+  "bmi": [
+   "kg/m2"
+  ],
+  "cel": [
+   "Cel"
+  ]
+ }
+}
