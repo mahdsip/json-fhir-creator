@@ -215,6 +215,25 @@ def cmd_atc(args) -> int:
     return _recode(args, do_atc=True, do_loinc=False)
 
 
+def cmd_exportar(args) -> int:
+    """Rebuild the SQLite copy and, if configured, publish it (rsync over SSH) for the dashboards."""
+    import subprocess
+    from . import export
+    cfg = _cfg(args)
+    target = Path(args.salida) if args.salida else cfg.state_dir / "salud.sqlite"
+    counts = export.build(cfg, target)
+    print("sqlite:", target, " ".join(f"{k}={v}" for k, v in counts.items()))
+    dest = args.publicar or cfg.sqlite_publish
+    if dest:
+        res = subprocess.run(["rsync", "-t", "--chmod=F600", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=15",
+                              str(target), dest], capture_output=True, text=True, timeout=600)
+        if res.returncode != 0:
+            print(f"publicación fallida ({res.returncode}): {res.stderr.strip()[:200]}", file=sys.stderr)
+            return 1
+        print("publicado en", dest)
+    return 0
+
+
 def cmd_loinc(args) -> int:
     bad = loinc.verify_online()
     for code, ours, theirs in bad:
@@ -258,6 +277,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("codificar-atc", help="añade códigos ATC (AEMPS/CIMA) a la medicación de los ficheros existentes")
     s.add_argument("--persona")
     s.set_defaults(fn=cmd_atc)
+    s = sub.add_parser("exportar-sqlite", help="crea una copia SQLite de los FHIR (para Grafana) y la publica si está configurado")
+    s.add_argument("--salida", help="fichero SQLite (por defecto, en la carpeta de estado)")
+    s.add_argument("--publicar", help="destino rsync (p. ej. alias:fichero); por defecto [grafana] publicar")
+    s.set_defaults(fn=cmd_exportar)
     s = sub.add_parser("verificar-loinc", help="compara la tabla LOINC con un servidor de terminología")
     s.set_defaults(fn=cmd_loinc)
     args = ap.parse_args(argv)

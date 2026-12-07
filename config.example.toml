@@ -30,3 +30,7 @@ grupo_sanguineo = "A+"   # opcional
 # Clave: el nombre como aparece en el documento; valor: el nombre correcto. Solo se corrige lo que está aquí.
 # [atc.correcciones]
 # "Paracetamo" = "Paracetamol"
+
+# Copia SQLite para Grafana (salud-fhir exportar-sqlite). Destino rsync; con una clave rrsync -wo, la carpeta ("alias:./").
+# [grafana]
+# publicar = "alias-ssh:./"

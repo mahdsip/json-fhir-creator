@@ -354,11 +354,22 @@ salud-fhir aprobar --automatico ~/…/salud/FHIR   # aprobar sin revisión lo qu
 salud-fhir resumen                      # reconstruir 00_Resumen_Clinico
 salud-fhir codificar                    # añadir lo que falte (LOINC, unidades UCUM, ATC) a ficheros ya generados
 salud-fhir codificar-atc                # solo ATC
+salud-fhir exportar-sqlite              # copia SQLite plana (para Grafana); la publica si hay [grafana] publicar
 salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
 ```
 
 La primera pasada tarda: con `glm4:9b` un documento corto son decenas de segundos. Los documentos repetidos (mismo
 contenido) se detectan por hash y no vuelven a pasar por el modelo.
+
+### Copia SQLite y Grafana
+
+`salud-fhir exportar-sqlite` crea `~/.local/state/salud-fhir/salud.sqlite` (modo 600) con una fila por dato clínico:
+tablas `patients`, `documents`, `observations` (con LOINC, valor, unidad, rango e interpretación), `conditions`,
+`medications` (con ATC), `allergies` e `immunizations`. Sale de los ficheros por documento; los resúmenes no se cuentan
+para no duplicar. Con `[grafana] publicar = "alias:./"` en la configuración, la copia se envía por `rsync` (por ejemplo, a
+la [Grafana de salud de monitoring](https://github.com/mahdsip/monitoring#grafana-de-salud-grafana-salud)). Con una clave
+`rrsync -wo` (solo escritura) el destino tiene que ser la carpeta (`alias:./`), no el nombre del fichero. El servicio
+semanal la regenera y la publica al terminar (`ExecStopPost`), también si algún documento ha fallado.
 
 ### Ejecución semanal
 
