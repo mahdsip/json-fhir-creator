@@ -4,7 +4,7 @@ ConditionPathExists=%h/.config/salud-fhir/config.toml
 
 [Service]
 Type=oneshot
-ExecStart=%h/Software/json-fhir-creator/.venv/bin/salud-fhir ejecutar
+ExecStart=%h/Software/json-fhir-creator/.venv/bin/salud-fhir ejecutar --max-coste 5
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=12h
