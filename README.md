@@ -2,7 +2,8 @@
 
 Convierte los documentos clínicos de la familia (PDF, escaneos, texto) en recursos **FHIR R4** (JSON) con un modelo de
 lenguaje: **local** (Ollama, nada sale del equipo) o **Amazon Bedrock** (Claude Haiku, región UE). Corre en el PC de
-trabajo y escribe en una subcarpeta `FHIR` dentro de la carpeta `salud` que sincroniza Nextcloud.
+trabajo y escribe en una subcarpeta `FHIR` dentro de la carpeta `salud`, que puede ser una carpeta
+sincronizada con un servidor remoto.
 
 Los ficheros generados los sirve **[tiny-fhir-server](https://github.com/mahdsip/tiny-fhir-server)**, un servidor
 FastAPI mínimo que expone los Bundle como API REST FHIR R4 con autenticación Bearer. Encima de él puede ir un servidor
@@ -73,11 +74,24 @@ El conjunto completo, con los otros dos componentes:
 
 ```mermaid
 flowchart LR
-    gen["json-fhir-creator<br/>(PC de trabajo)"] -->|escribe *.fhir.json| nc[("Nextcloud<br/>carpeta salud/FHIR")]
+    gen["json-fhir-creator<br/>(PC de trabajo)"] -->|escribe *.fhir.json| nc[("Carpeta remota FHIR<br/>(WebDAV)")]
     nc -->|WebDAV, solo lectura| srv["tiny-fhir-server<br/>API REST FHIR R4"]
     srv -->|HTTP + Bearer| mcp["servidor MCP<br/>(opcional)"]
     mcp --> agent["agente de IA"]
 ```
+
+## Tecnologías
+
+| Componente | Uso |
+|---|---|
+| Python 3.11+ | Lenguaje; `tomllib` para la configuración y `urllib` para hablar con Ollama |
+| [fhir.resources](https://pypi.org/project/fhir.resources/) | Modelos FHIR R4 para validar cada recurso antes de escribirlo |
+| [Ollama](https://ollama.com/) | Modelo de lenguaje local (por defecto), con salida JSON forzada por esquema |
+| boto3 (opcional) | Cliente de Amazon Bedrock (API Converse) |
+| poppler-utils (`pdftotext`, `pdftoppm`) | Texto de los PDF y páginas como imagen para Bedrock |
+| tesseract-ocr | OCR de escaneos e imágenes |
+| Terraform (opcional) | Usuario IAM con permiso mínimo para Bedrock |
+| pytest | Pruebas, con documentos inventados y un modelo simulado |
 
 ## Cómo funciona
 
@@ -107,7 +121,7 @@ Reglas que protegen la fiabilidad (es información médica):
 - Cada documento lleva su `DocumentReference` (con el SHA-256 del original) y un `Provenance` con el modelo usado.
 - **Nunca se modifica ni se borra un original**, ni un fichero ya generado. Si un documento cambia, se genera uno nuevo y el
   anterior se lista como posible huérfano en `~/.local/state/salud-fhir/ultimo_informe.json`.
-- Las escrituras son atómicas (`.part` y renombrado): el cliente de Nextcloud no sube ficheros a medias.
+- Las escrituras son atómicas (`.part` y renombrado): un cliente de sincronización no sube ficheros a medias.
 
 ## Motores
 
@@ -160,7 +174,7 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 # OCR para los PDF escaneados y las imágenes (sin esto quedan como "pendiente_ocr")
 sudo apt install tesseract-ocr tesseract-ocr-spa
 
-.venv/bin/salud-fhir init --source ~/Nextcloud/salud
+.venv/bin/salud-fhir init --source ~/salud
 $EDITOR ~/.config/salud-fhir/config.toml     # descomenta las carpetas que sean personas
 ```
 

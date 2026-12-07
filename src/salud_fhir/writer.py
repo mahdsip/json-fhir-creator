@@ -1,6 +1,6 @@
 """Atomic, confined writes into the synced output folder.
 
-Files are written as `<name>.part` and renamed: the Nextcloud client ignores
+Files are written as `<name>.part` and renamed: sync clients usually ignore
 `*.part`, so it never uploads a half-written file.  Nothing is ever deleted.
 """
 from __future__ import annotations
