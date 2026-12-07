@@ -117,9 +117,8 @@ Reglas que protegen la fiabilidad (es información médica):
   cuentan los medicamentos cuyo nombre empieza por esas palabras (así "omeprazol" no coge esomeprazol ni "ibuprofeno" un
   antigripal que lo contiene), y sus ATC tienen que coincidir: el mismo código de sustancia (7 caracteres) o, como mínimo,
   el mismo subgrupo químico (5). Si no, no hay código. El texto original se conserva siempre y la codificación lleva
-  `userSelected = false` (asignada automáticamente). Solo salen del equipo los nombres de los medicamentos, hacia
-  cima.aemps.es; las respuestas se guardan en `~/.local/state/salud-fhir/atc_cache.json`. Se desactiva con
-  `codigos_atc = false` en `[opciones]`.
+  `userSelected = false` (asignada automáticamente). Detalle paso a paso en
+  [Códigos ATC de la medicación](#códigos-atc-de-la-medicación).
 - **Todo sale como borrador**: `meta.tag = borrador`, resultados en `status = preliminary`. Tras revisar un fichero,
   `salud-fhir aprobar RUTA` lo marca como `revisado` y `final`.
 - **Aprobación automática** (`aprobacion_automatica = true` en `[opciones]`): los ficheros salen ya como `final`, pero
@@ -131,6 +130,77 @@ Reglas que protegen la fiabilidad (es información médica):
 - **Nunca se modifica ni se borra un original**, ni un fichero ya generado. Si un documento cambia, se genera uno nuevo y el
   anterior se lista como posible huérfano en `~/.local/state/salud-fhir/ultimo_informe.json`.
 - Las escrituras son atómicas (`.part` y renombrado): un cliente de sincronización no sube ficheros a medias.
+
+## Códigos ATC de la medicación
+
+El código **ATC** (clasificación Anatómica, Terapéutica y Química de la OMS) se obtiene de **CIMA**, la API pública de
+la Agencia Española de Medicamentos (AEMPS). Es una búsqueda determinista, sin modelo de lenguaje, y se hace una vez por
+cada nombre de medicamento escrito en el documento (`src/salud_fhir/atc.py`).
+
+**1. Limpiar el nombre** (`atc.query_for`): se corta desde el primer paréntesis, se pasa a minúsculas sin tildes y se
+para en el primer número, unidad de dosis, forma farmacéutica o palabra de pauta (mg, comprimidos, cápsulas, cada,
+efg…). "Ibuprofeno 600 mg cada 8 horas" → `ibuprofeno`; "Ácido acetilsalicílico 100 mg" → `acido acetilsalicilico`;
+"Paracetamol (si dolor)" → `paracetamol`. Los nombres de menos de 3 caracteres no se buscan.
+
+**2. Buscar en CIMA por nombre**:
+
+```
+GET https://cima.aemps.es/cima/rest/medicamentos?nombre=omeprazol&pagina=1&pagesize=25
+```
+
+CIMA busca el término en cualquier parte del nombre del producto, así que "omeprazol" también devuelve productos de
+ESOMEPRAZOL e "ibuprofeno" devuelve antigripales como "GRIPPOSTAD CON IBUPROFENO". Se leen hasta 4 páginas.
+
+**3. Quedarse solo con los productos exactos**: cuenta un producto si su nombre, normalizado igual, es el término o
+empieza por el término seguido de un espacio. "OMEPRAZOL CINFA 20 mg" se queda; ESOMEPRAZOL y las combinaciones, no.
+Los nombres comerciales funcionan igual: "adiro" se queda con "ADIRO 100 MG…". Como mucho 5 productos, primero los
+comercializados.
+
+**4. Leer el ATC de cada producto**:
+
+```
+GET https://cima.aemps.es/cima/rest/medicamento?nregistro=<número de registro>
+```
+
+El detalle trae la jerarquía ATC del producto. Para un omeprazol: `A02B` (nivel 3), `A02BC` inhibidores de la bomba de
+protones (nivel 4), `A02BC01` omeprazol (nivel 5, la sustancia).
+
+**5. Decidir, con prudencia**:
+
+| Caso | Resultado |
+|---|---|
+| Todos los productos tienen el mismo código de sustancia | Ese código, p. ej. `A02BC01` |
+| No coinciden, pero comparten subgrupo químico (5 caracteres) | El subgrupo, p. ej. `C09AA` (IECA) |
+| Solo comparten algo más amplio, o nada; o ningún producto empieza por el nombre | Sin código |
+
+**6. Escribirlo en FHIR**, junto al texto original, que no se cambia nunca:
+
+```json
+"medicationCodeableConcept": {
+  "text": "Omeprazol 20 mg",
+  "coding": [{"system": "http://www.whocc.no/atc", "code": "A02BC01",
+              "display": "omeprazol", "userSelected": false}]
+}
+```
+
+`userSelected: false` indica que el código lo ha asignado el programa, no una persona. Una medicación que ya tiene
+código no se toca.
+
+**Detalles**:
+- **Caché**: cada nombre limpio se consulta una sola vez. La respuesta, también "sin código", se guarda en
+  `~/.local/state/salud-fhir/atc_cache.json` (permisos 600). Un error de red no se guarda: se reintenta en la siguiente ejecución.
+- **Ritmo**: al menos 0,2 s entre llamadas a CIMA.
+- **Qué sale del equipo**: solo el nombre del medicamento. Nada de la persona ni del documento.
+- **Cuándo se ejecuta**: automáticamente para documentos nuevos (`salud-fhir ejecutar`) y con `salud-fhir codificar-atc`
+  para ficheros ya generados (no toca los revisados por una persona). Se desactiva con `codigos_atc = false` en `[opciones]`.
+
+**Límites conocidos**:
+- Abreviaturas ("AAS"), nombres comerciales poco comunes o errores de OCR en el nombre no encuentran producto y se quedan
+  sin código.
+- Con un nombre comercial, el nombre de la sustancia ATC no aparece en el texto del documento: son los códigos que más
+  conviene revisar.
+- CIMA también devuelve el `vtm` de cada producto, un identificador de concepto SNOMED CT del principio activo. Todavía no
+  se usa; se podría añadir como codificación SNOMED CT con una licencia de afiliado.
 
 ## Motores
 
