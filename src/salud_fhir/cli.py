@@ -9,7 +9,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-from . import loinc, resumen, text as textmod
+from . import atc, loinc, resumen, text as textmod
 from .config import DEFAULT_CONFIG, Config, ConfigError, load
 from .llm import Extractor, ollama_transport
 from .pipeline import run
@@ -100,13 +100,23 @@ def _extractor(cfg: Config, model: str | None, motor: str | None = None):
     return Extractor(ollama_transport(cfg.ollama_url, cfg.llm_timeout_s), name)
 
 
+def _atc_lookup(cfg: Config) -> "atc.AtcLookup | None":
+    return atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json") if cfg.atc else None
+
+
 def cmd_ejecutar(args) -> int:
     cfg = _cfg(args)
     ext = None if args.dry_run else _extractor(cfg, args.modelo, args.motor)
+    lookup = None if args.dry_run else _atc_lookup(cfg)
     try:
         with State(cfg.state_dir) as st:
-            rep = run(cfg, ext, st, limit=args.limite, persona=args.persona, max_cost_usd=args.max_coste,
-                      redo_discards=args.reprocesar_descartes, progress=print if args.verbose else lambda s: None)
+            try:
+                rep = run(cfg, ext, st, limit=args.limite, persona=args.persona, max_cost_usd=args.max_coste,
+                          redo_discards=args.reprocesar_descartes, atc_lookup=lookup,
+                          progress=print if args.verbose else lambda s: None)
+            finally:
+                if lookup:
+                    lookup.save()
             for carpeta in sorted(rep.personas_tocadas):
                 for f in resumen.rebuild(cfg, cfg.personas[carpeta]):
                     if args.verbose:
@@ -153,6 +163,46 @@ def cmd_aprobar(args) -> int:
     return 0
 
 
+def cmd_atc(args) -> int:
+    """Add ATC codes to the MedicationStatements of existing files (files reviewed by a person are left alone)."""
+    cfg = _cfg(args)
+    from .fhir_build import validate
+    from .writer import write_json
+    lookup = atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json")
+    root = cfg.output_dir
+    files = changed = coded = skipped_reviewed = 0
+    touched: set[str] = set()
+    try:
+        with State(cfg.state_dir):  # same lock as `ejecutar`: never two writers at once
+            for f in sorted(root.rglob("*.fhir.json")):
+                rel = f.relative_to(root)
+                if rel.parts[0] not in cfg.personas or (args.persona and rel.parts[0] != args.persona):
+                    continue
+                if rel.parts[1] == resumen.SUMMARY_DIR:
+                    continue
+                bundle = json.loads(f.read_text(encoding="utf-8"))
+                if any(t.get("code") == "revisado" for e in bundle.get("entry", [])
+                       for t in e.get("resource", {}).get("meta", {}).get("tag", [])):
+                    skipped_reviewed += 1
+                    continue
+                files += 1
+                n = atc.code_medications(bundle, lookup)
+                if n and write_json(root, tuple(rel.parts), validate(bundle)):
+                    changed += 1
+                    coded += n
+                    touched.add(rel.parts[0])
+            for carpeta in sorted(touched):
+                resumen.rebuild(cfg, cfg.personas[carpeta])
+    except AlreadyRunning as exc:
+        print(exc, file=sys.stderr)
+        return 3
+    finally:
+        lookup.save()
+    print(f"ficheros revisados={files} modificados={changed} medicaciones_codificadas={coded} "
+          f"omitidos_por_revision_humana={skipped_reviewed} consultas_cima={lookup.calls}")
+    return 0
+
+
 def cmd_loinc(args) -> int:
     bad = loinc.verify_online()
     for code, ours, theirs in bad:
@@ -190,6 +240,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--automatico", action="store_true",
                    help="marca como aprobado_auto (sin revisión humana) en vez de revisado; no toca lo ya revisado")
     s.set_defaults(fn=cmd_aprobar)
+    s = sub.add_parser("codificar-atc", help="añade códigos ATC (AEMPS/CIMA) a la medicación de los ficheros existentes")
+    s.add_argument("--persona")
+    s.set_defaults(fn=cmd_atc)
     s = sub.add_parser("verificar-loinc", help="compara la tabla LOINC con un servidor de terminología")
     s.set_defaults(fn=cmd_loinc)
     args = ap.parse_args(argv)

@@ -90,6 +90,7 @@ flowchart LR
 | boto3 (opcional) | Cliente de Amazon Bedrock (API Converse) |
 | poppler-utils (`pdftotext`, `pdftoppm`) | Texto de los PDF y páginas como imagen para Bedrock |
 | tesseract-ocr | OCR de escaneos e imágenes |
+| [CIMA REST API](https://cima.aemps.es/cima/rest/) (AEMPS) | Códigos ATC de la medicación |
 | Terraform (opcional) | Usuario IAM con permiso mínimo para Bedrock |
 | pytest | Pruebas, con documentos inventados y un modelo simulado |
 
@@ -99,7 +100,7 @@ flowchart LR
 salud/<persona>/…/documento.pdf ──► texto (pdftotext, o OCR si es un escaneo)
                                  ──► modelo local: propone datos (JSON con esquema)
                                  ──► verificación en código: solo se conserva lo que está literalmente en el texto
-                                 ──► construcción de FHIR (códigos LOINC de una tabla verificada) + validación R4
+                                 ──► construcción de FHIR (códigos LOINC de una tabla verificada, ATC de la AEMPS) + validación R4
                                  ──► salud/FHIR/<persona>/<año>/<fecha>_<tipo>_<hash8>.fhir.json
 ```
 
@@ -111,6 +112,14 @@ Reglas que protegen la fiabilidad (es información médica):
 - **El modelo no elige códigos.** Los LOINC salen de `src/salud_fhir/data/loinc.json`, verificado contra un servidor de
   terminología (`salud-fhir verificar-loinc`). El código depende de la unidad: glucosa en mg/dL y en mmol/L son códigos
   distintos, así que con una unidad no admitida el resultado se escribe **solo con texto**, sin código.
+- **Medicación con código ATC**, sin modelo de lenguaje: el nombre escrito en el documento se reduce a sus primeras
+  palabras (sin dosis ni forma) y se busca en la [API pública CIMA](https://cima.aemps.es/cima/rest/) de la AEMPS. Solo
+  cuentan los medicamentos cuyo nombre empieza por esas palabras (así "omeprazol" no coge esomeprazol ni "ibuprofeno" un
+  antigripal que lo contiene), y sus ATC tienen que coincidir: el mismo código de sustancia (7 caracteres) o, como mínimo,
+  el mismo subgrupo químico (5). Si no, no hay código. El texto original se conserva siempre y la codificación lleva
+  `userSelected = false` (asignada automáticamente). Solo salen del equipo los nombres de los medicamentos, hacia
+  cima.aemps.es; las respuestas se guardan en `~/.local/state/salud-fhir/atc_cache.json`. Se desactiva con
+  `codigos_atc = false` en `[opciones]`.
 - **Todo sale como borrador**: `meta.tag = borrador`, resultados en `status = preliminary`. Tras revisar un fichero,
   `salud-fhir aprobar RUTA` lo marca como `revisado` y `final`.
 - **Aprobación automática** (`aprobacion_automatica = true` en `[opciones]`): los ficheros salen ya como `final`, pero
@@ -187,6 +196,7 @@ salud-fhir ejecutar                     # todo lo nuevo o cambiado
 salud-fhir aprobar ~/…/salud/FHIR/<Persona>/2025/<fichero>.fhir.json
 salud-fhir aprobar --automatico ~/…/salud/FHIR   # aprobar sin revisión lo que siga en borrador
 salud-fhir resumen                      # reconstruir 00_Resumen_Clinico
+salud-fhir codificar-atc                # añadir ATC a la medicación de ficheros ya generados (no toca lo revisado)
 salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
 ```
 
@@ -224,6 +234,8 @@ Hazlo antes de activar el temporizador.
   `revision` en el estado indican documentos donde el modelo propuso algo que no estaba en el texto.
 - Los códigos LOINC cubren las pruebas más habituales (hemograma, bioquímica, lípidos, tiroides, vitaminas, constantes).
   Las demás se escriben solo con su nombre.
+- ATC: un nombre comercial raro, una abreviatura ("AAS") o un error de OCR en el nombre no encuentran producto en CIMA y
+  quedan sin código. Los diagnósticos, alergias y vacunas aún van solo con texto (SNOMED CT, pendiente de licencia).
 - Los DICOM no se procesan (son imágenes, no texto). Las carpetas con software de visor se omiten.
 - La documentación de Word y los Excel no se leen todavía.
 

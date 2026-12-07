@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
 
-from . import fhir_build, text as textmod
+from . import atc, fhir_build, text as textmod
 from .config import Config
 from .extraction import Extraction, chunks, merge, verify
 from .llm import CredentialsError, Extractor, LlmError
@@ -97,7 +97,7 @@ def _year_folder(ext: Extraction, cand: Candidate) -> str:
 def run(cfg: Config, extractor: Extractor | None, state: State, *, limit: int | None = None,
         persona: str | None = None, text_fn: Callable = textmod.extract_text,
         ocr_ok: bool | None = None, now: datetime | None = None, max_cost_usd: float | None = None,
-        redo_discards: bool = False, doc_deadline_s: int = DOC_DEADLINE_S,
+        redo_discards: bool = False, doc_deadline_s: int = DOC_DEADLINE_S, atc_lookup=None,
         progress: Callable[[str], None] = lambda s: None) -> Report:
     rep = Report()
     found = scan(cfg, persona)
@@ -162,6 +162,8 @@ def run(cfg: Config, extractor: Extractor | None, state: State, *, limit: int | 
                 ctype = mimetypes.guess_type(cand.path.name)[0] or "application/octet-stream"
                 bundle = fhir_build.document_bundle(ext, p, sha, cand.rel, cand.size, fhir_build.sha1_b64(cand.path),
                                                     ctype, extractor.model, now)
+                if atc_lookup is not None and atc.code_medications(bundle, atc_lookup):
+                    bundle = fhir_build.validate(bundle)
                 if cfg.auto_approve:
                     bundle = fhir_build.validate(fhir_build.mark(bundle, fhir_build.TAG_AUTO))
                 name = f"{ext.fecha or 'sin-fecha'}_{ext.tipo}_{sha[:8]}.fhir.json"

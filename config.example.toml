@@ -13,6 +13,8 @@ ocr_idioma = "spa"
 # true: los FHIR salen "final" con la etiqueta aprobado_auto (sin revisión humana) en vez de borrador.
 # Revisar después: salud-fhir aprobar RUTA (pasa a "revisado").
 # aprobacion_automatica = true
+# Códigos ATC de la medicación con la API pública CIMA de la AEMPS (solo salen los nombres de los medicamentos).
+# codigos_atc = false
 
 # Una sección por persona. La clave es el nombre de la carpeta de primer nivel dentro de `source_dir`.
 [personas."Familiar_1"]

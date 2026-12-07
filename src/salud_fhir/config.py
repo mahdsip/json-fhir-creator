@@ -46,6 +46,7 @@ class Config:
     bedrock_region: str = "eu-central-1"
     bedrock_profile: str = ""
     auto_approve: bool = False                # true: los FHIR salen "final" con la etiqueta aprobado_auto
+    atc: bool = True                          # códigos ATC de la medicación (consulta pública a la AEMPS)
 
 
 def persona_id(carpeta: str) -> str:
@@ -113,4 +114,5 @@ def load(path: Path = DEFAULT_CONFIG) -> Config:
         bedrock_region=bedrock.get("region", "eu-central-1"),
         bedrock_profile=bedrock.get("perfil", ""),
         auto_approve=bool(opts.get("aprobacion_automatica", False)),
+        atc=bool(opts.get("codigos_atc", True)),
     )
