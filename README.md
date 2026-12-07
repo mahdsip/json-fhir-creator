@@ -109,7 +109,7 @@ Reglas que protegen la fiabilidad (es información médica):
 - **El modelo solo propone.** Cada nombre, valor y unidad debe aparecer literalmente en el documento, con el número completo
   (un `9` no vale si el texto dice `92`). Lo que no pasa la comprobación se descarta y se cuenta (`datos_descartados`).
 - **Los números y las fechas los interpreta el código**, no el modelo. La fecha del documento se comprueba también en el texto.
-- **El modelo no elige códigos.** Los LOINC salen de `src/salud_fhir/data/loinc.json`, verificado contra un servidor de
+- **El modelo no elige códigos** (ver [Codificación](#codificación)). Los LOINC salen de `src/salud_fhir/data/loinc.json`, verificado contra un servidor de
   terminología (`salud-fhir verificar-loinc`). El código depende de la unidad: glucosa en mg/dL y en mmol/L son códigos
   distintos, así que con una unidad no admitida el resultado se escribe **solo con texto**, sin código.
 - **Medicación con código ATC**, sin modelo de lenguaje: el nombre escrito en el documento se reduce a sus primeras
@@ -118,7 +118,7 @@ Reglas que protegen la fiabilidad (es información médica):
   antigripal que lo contiene), y sus ATC tienen que coincidir: el mismo código de sustancia (7 caracteres) o, como mínimo,
   el mismo subgrupo químico (5). Si no, no hay código. El texto original se conserva siempre y la codificación lleva
   `userSelected = false` (asignada automáticamente). Detalle paso a paso en
-  [Códigos ATC de la medicación](#códigos-atc-de-la-medicación).
+  [ATC: medicación](#atc-medicación).
 - **Todo sale como borrador**: `meta.tag = borrador`, resultados en `status = preliminary`. Tras revisar un fichero,
   `salud-fhir aprobar RUTA` lo marca como `revisado` y `final`.
 - **Aprobación automática** (`aprobacion_automatica = true` en `[opciones]`): los ficheros salen ya como `final`, pero
@@ -131,11 +131,57 @@ Reglas que protegen la fiabilidad (es información médica):
   anterior se lista como posible huérfano en `~/.local/state/salud-fhir/ultimo_informe.json`.
 - Las escrituras son atómicas (`.part` y renombrado): un cliente de sincronización no sube ficheros a medias.
 
-## Códigos ATC de la medicación
+## Codificación
+
+Cada recurso conserva siempre el texto literal del documento. Encima se añaden códigos de tres estándares, cada uno para
+lo que mejor describe. **El modelo de lenguaje no elige ningún código**: o sale de una tabla verificada, o de una
+consulta determinista a una fuente oficial, o (SNOMED CT, pendiente) de una lista cerrada de candidatos de la terminología
+oficial.
+
+| Estándar | Qué codifica | Fuente | Cómo se asigna | Estado |
+|---|---|---|---|---|
+| **LOINC** | Resultados de laboratorio y constantes vitales (`Observation`) | Tabla propia `src/salud_fhir/data/loinc.json`, verificada contra un servidor de terminología | Nombre de la prueba + unidad compatible | En uso |
+| **ATC** (OMS) | Medicación (`MedicationStatement`) | API pública CIMA de la AEMPS | Búsqueda por nombre; los productos tienen que coincidir | En uso |
+| **SNOMED CT** | Diagnósticos (`Condition`), alergias (`AllergyIntolerance`), vacunas (`Immunization`) | Edición en español + Extensión para España (Ministerio de Sanidad) | Candidatos de la terminología; el modelo solo elige entre ellos | Pendiente de licencia |
+
+| Estándar | `system` en FHIR |
+|---|---|
+| LOINC | `http://loinc.org` |
+| ATC | `http://www.whocc.no/atc` |
+| SNOMED CT | `http://snomed.info/sct` |
+| Unidades (UCUM) | `http://unitsofmeasure.org` |
+
+### LOINC: resultados y constantes
+
+**1. Normalizar la unidad a UCUM** (`units.normalize_unit`): "mg/dl" → `mg/dL`, "10^3/µL" → `10*3/uL`, "µUI/mL" → `u[IU]/mL`,
+"°C" → `Cel`. Una unidad desconocida se queda como texto, sin código UCUM.
+
+**2. Interpretar el número** (`units.parse_value`): coma o punto decimal, separador de miles en recuentos
+("11.200 /µL" → 11200) y comparadores ("<0,5" → 0,5 con `comparator = "<"`).
+
+**3. Buscar el código** (`loinc.lookup`): el nombre de la prueba se normaliza (minúsculas, sin tildes, sin paréntesis y
+sin "en suero", "en sangre"…) y se compara con los alias en español de la tabla. **El código solo se asigna si la unidad
+del documento es compatible** con la propiedad del código: el mismo análisis con otra unidad es otro código LOINC
+(glucosa en mg/dL es `2345-7`; en mmol/L sería otro), y el porcentaje y el valor absoluto de un leucocito también
+(neutrófilos % `770-8`, neutrófilos absolutos `751-8`). Con una unidad no admitida, el resultado se escribe **solo con
+texto**.
+
+**4. Completar la observación**: categoría `laboratory` o `vital-signs`, rango de referencia si el documento lo trae e
+interpretación (`H` alto, `L` bajo, `N` normal) calculada por el código a partir de ese rango, nunca por el modelo.
+
+**La tabla**: 62 códigos de las pruebas más habituales (hemograma y fórmula leucocitaria, bioquímica, lípidos, función
+hepática y renal, iones, tiroides, vitaminas, hierro, PCR, PSA, INR) y 8 constantes vitales, con 16 grupos de unidades
+compatibles. El nombre oficial de cada código está en la tabla y se comprueba con `salud-fhir verificar-loinc` contra
+[tx.fhir.org](https://tx.fhir.org). El grupo sanguíneo del paciente, si se configura, se escribe como `Observation`
+LOINC `882-1`. Las pruebas que no están en la tabla se escriben solo con su nombre.
+
+### ATC: medicación
 
 El código **ATC** (clasificación Anatómica, Terapéutica y Química de la OMS) se obtiene de **CIMA**, la API pública de
 la Agencia Española de Medicamentos (AEMPS). Es una búsqueda determinista, sin modelo de lenguaje, y se hace una vez por
 cada nombre de medicamento escrito en el documento (`src/salud_fhir/atc.py`).
+
+#### Paso a paso
 
 **1. Limpiar el nombre** (`atc.query_for`): se corta desde el primer paréntesis, se pasa a minúsculas sin tildes y se
 para en el primer número, unidad de dosis, forma farmacéutica o palabra de pauta (mg, comprimidos, cápsulas, cada,
@@ -186,7 +232,7 @@ protones (nivel 4), `A02BC01` omeprazol (nivel 5, la sustancia).
 `userSelected: false` indica que el código lo ha asignado el programa, no una persona. Una medicación que ya tiene
 código no se toca.
 
-**Detalles**:
+#### Detalles
 - **Caché**: cada nombre limpio se consulta una sola vez. La respuesta, también "sin código", se guarda en
   `~/.local/state/salud-fhir/atc_cache.json` (permisos 600). Un error de red no se guarda: se reintenta en la siguiente ejecución.
 - **Ritmo**: al menos 0,2 s entre llamadas a CIMA.
@@ -194,13 +240,38 @@ código no se toca.
 - **Cuándo se ejecuta**: automáticamente para documentos nuevos (`salud-fhir ejecutar`) y con `salud-fhir codificar-atc`
   para ficheros ya generados (no toca los revisados por una persona). Se desactiva con `codigos_atc = false` en `[opciones]`.
 
-**Límites conocidos**:
+#### Límites conocidos
 - Abreviaturas ("AAS"), nombres comerciales poco comunes o errores de OCR en el nombre no encuentran producto y se quedan
   sin código.
 - Con un nombre comercial, el nombre de la sustancia ATC no aparece en el texto del documento: son los códigos que más
   conviene revisar.
 - CIMA también devuelve el `vtm` de cada producto, un identificador de concepto SNOMED CT del principio activo. Todavía no
   se usa; se podría añadir como codificación SNOMED CT con una licencia de afiliado.
+
+### SNOMED CT: diagnósticos, alergias y vacunas (pendiente)
+
+Aún no está implementado: los diagnósticos, las alergias y las vacunas van **solo con texto**.
+
+**Por qué SNOMED CT y no CIE-10-ES**: SNOMED CT describe el problema clínico y es la terminología de referencia para la
+historia clínica en el Sistema Nacional de Salud. CIE-10-ES es una clasificación para estadística y facturación. Se puede
+añadir más adelante si hace falta, a partir de SNOMED CT.
+
+**Licencia y acceso**: España es miembro de SNOMED International, así que su uso en España es gratuito para quien tenga
+**licencia de afiliado**, que concede el Centro Nacional de Referencia del Ministerio de Sanidad (también a particulares).
+Con la licencia se descargan los ficheros RF2 de la *Spanish Edition* y de la *Extensión para España*. Los ficheros de
+SNOMED CT **no** se incluyen en este repositorio. El Ministerio tiene además un servidor de terminologías (strSNS) con API
+REST y FHIR, pensado para las entidades del SNS.
+
+**Diseño previsto** (para no dejar que el modelo invente códigos):
+1. Cargar los ficheros RF2 en una base SQLite local con búsqueda de texto sobre las descripciones en español.
+2. Para cada diagnóstico, alergia o vacuna, buscar entre 10 y 20 **candidatos**, solo en la jerarquía que corresponde:
+   hallazgos clínicos y trastornos (`404684003 |hallazgo clínico|`) para diagnósticos, sustancias (`105590001 |sustancia|`)
+   para alergias y productos vacunales para vacunas.
+3. El modelo **solo elige uno de esos candidatos** o responde "ninguno".
+4. Se comprueba que el concepto existe, está activo y pertenece a la jerarquía, y se añade junto al texto original con
+   `userSelected = false`. Los diagnósticos siguen como `verificationStatus = unconfirmed`.
+5. Medicación: CIMA ya devuelve el `vtm` de cada producto, un concepto SNOMED CT del principio activo, que se podrá añadir
+   junto al ATC.
 
 ## Motores
 
