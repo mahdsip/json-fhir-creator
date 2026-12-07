@@ -29,7 +29,12 @@ BASE_URL = "https://cima.aemps.es/cima/rest/"
 MAX_PRODUCTS = 5          # product details fetched per name
 MAX_PAGES = 4             # 25 results per page
 _STOP = re.compile(r"^(\d.*|mg|g|mcg|ug|ml|ui|comprimidos?|capsulas?|sobres?|jarabe|solucion|suspension|crema|pomada|"
-                   r"gotas|inhalador|parches?|ampollas?|inyectable|retard|efg|cada|al|por|si)$")
+                   r"gotas|inhalador|parches?|ampollas?|inyectable|retard|efg|cada|al|por|si|colirio|intranasal|nasal|oral|topico|"
+                   r"spray|pulverizador|gel|-|–)$")
+# A shortened query must not end as one of these words alone: too generic to name one medicine.
+GENERIC = {"complejo", "acido", "suero", "vitamina", "vitaminas", "sulfato", "cloruro", "carbonato", "solucion", "sales",
+           "sal", "aceite", "crema", "jarabe", "lavado", "agua", "calcio", "magnesio", "hierro", "zinc", "multivitaminico"}
+CACHE_VERSION = 3         # bump when the matching rules change: cached "no code" answers are then looked up again
 
 Fetch = Callable[[str, dict], Any]
 
@@ -68,12 +73,19 @@ def http_fetch(timeout_s: int = 20, min_interval_s: float = 0.2) -> Fetch:
 
 
 class AtcLookup:
-    def __init__(self, fetch: Fetch, cache_path: Path | None = None):
+    def __init__(self, fetch: Fetch, cache_path: Path | None = None, corrections: dict[str, str] | None = None):
         self._fetch, self._cache_path = fetch, cache_path
+        # explicit, user-confirmed corrections of misspelt names (OCR, typos); keys and values as written
+        self._fix = {query_for(k): query_for(v) for k, v in (corrections or {}).items()}
         self._cache: dict[str, dict | None] = {}
         self.calls = 0
         if cache_path and cache_path.exists():
-            self._cache = json.loads(cache_path.read_text(encoding="utf-8"))
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict) and raw.get("version") == CACHE_VERSION:
+                self._cache = raw.get("entries", {})
+            elif isinstance(raw, dict):   # older rules: keep the codes found, retry the misses
+                entries = raw.get("entries", raw)
+                self._cache = {k: v for k, v in entries.items() if isinstance(v, dict)}
 
     def save(self) -> None:
         if not self._cache_path:
@@ -82,7 +94,7 @@ class AtcLookup:
         tmp = self._cache_path.with_name(self._cache_path.name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(self._cache, f, ensure_ascii=False, indent=1)
+            json.dump({"version": CACHE_VERSION, "entries": self._cache}, f, ensure_ascii=False, indent=1)
         os.replace(tmp, self._cache_path)
 
     def _get(self, path: str, params: dict) -> Any:
@@ -105,6 +117,7 @@ class AtcLookup:
 
     def lookup(self, name: str) -> Atc | None:
         q = query_for(name)
+        q = self._fix.get(q, q)
         if len(q) < 3:
             return None
         if q in self._cache:
@@ -118,8 +131,26 @@ class AtcLookup:
         return atc
 
     def _resolve(self, q: str) -> Atc | None:
+        """By product name; then the same name with trailing words dropped (a laboratory name, a form);
+        then by active ingredient, with single-ingredient products of exactly that substance."""
+        words = q.split()
+        for n in range(len(words), 0, -1):
+            sub = " ".join(words[:n])
+            if len(sub) < 4 or (n < len(words) and n == 1 and sub in GENERIC):
+                break
+            products = self._products(sub)
+            if products:
+                return self._agree(products)
+        return self._agree(self._by_ingredient(q))
+
+    def _by_ingredient(self, q: str) -> list[dict]:
+        res = self._get("medicamentos", {"practiv1": q, "pagesize": 25})
+        mono = [m for m in res.get("resultados") or [] if fold((m.get("vtm") or {}).get("nombre", "")) == q]
+        return sorted(mono, key=lambda m: (not m.get("comerc", False), str(m.get("nregistro"))))[:MAX_PRODUCTS]
+
+    def _agree(self, products: list[dict]) -> Atc | None:
         codes: list[dict[str, str]] = []
-        for m in self._products(q):
+        for m in products:
             detail = self._get("medicamento", {"nregistro": m["nregistro"]})
             levels = {a["codigo"]: a.get("nombre", "") for a in detail.get("atcs") or [] if a.get("codigo")}
             if levels:

@@ -28,22 +28,30 @@ def _table() -> tuple[list[dict], dict[str, list[str]]]:
 
 def _clean(name: str) -> str:
     name = re.sub(r"\([^)]*\)", " ", name)       # "Hemoglobina (Hb)" -> "Hemoglobina"
-    name = re.sub(r"\b(en suero|en sangre|suero|plasma|sangre)\b", " ", fold(name))
+    name = fold(name)
+    name = re.sub(r"\b(en|de) orina\b", "orina", name)        # "glucosa en orina" -> "glucosa orina"
+    name = re.sub(r"\b(en suero|en sangre|suero|plasma|sangre)\b", " ", name)
+    name = re.sub(r"^%\s*|\s*%$", " ", name)                  # "% linfocitos": the unit picks the % code
     return re.sub(r"\s+", " ", re.sub(r"[.,:;]+", " ", name)).strip()
 
 
-def lookup(name: str, unit_ucum: str | None) -> Code | None:
+def lookup(name: str, unit_ucum: str | None, textual: bool = False) -> Code | None:
     """Code for a test name, only when the document's unit fits the code's property.
 
     Same test, different unit (e.g. glucose in mmol/L) has a different LOINC
     code, so an unknown or incompatible unit yields None (text-only result).
+    Text results ("Negativo", "+") only match qualitative codes (unit group "presence").
     """
-    if unit_ucum is None:
-        return None
     entries, groups = _table()
     key = _clean(name)
     for e in entries:
-        if key in {_clean(a) for a in e["aliases"]} and unit_ucum in groups[e["units"]]:
+        if key not in {_clean(a) for a in e["aliases"]}:
+            continue
+        if textual:
+            ok = e["units"] == "presence"
+        else:
+            ok = unit_ucum is not None and e["units"] != "presence" and unit_ucum in groups[e["units"]]
+        if ok:
             return Code(e["code"], e["display"], e.get("category", "laboratory"))
     return None
 

@@ -283,7 +283,10 @@
     "ggt",
     "gamma glutamil transferasa",
     "gamma gt",
-    "gamma-glutamil transferasa"
+    "gamma-glutamil transferasa",
+    "gamma-gt",
+    "ggtp",
+    "gamma glutamil transpeptidasa"
    ],
    "units": "enzyme",
    "display": "Gamma glutamyl transferase [Enzymatic activity/volume] in Serum or Plasma"
@@ -587,6 +590,240 @@
    "units": "percent",
    "category": "vital-signs",
    "display": "Oxygen saturation in Arterial blood by Pulse oximetry"
+  },
+  {
+   "code": "5902-2",
+   "aliases": [
+    "tiempo de protrombina",
+    "tp",
+    "t protrombina",
+    "tiempo de quick"
+   ],
+   "units": "time",
+   "display": "Prothrombin time (PT)"
+  },
+  {
+   "code": "14979-9",
+   "aliases": [
+    "tiempo de tromboplastina parcial activado",
+    "ttpa",
+    "aptt",
+    "tiempo de cefalina"
+   ],
+   "units": "time",
+   "display": "aPTT in Platelet poor plasma by Coagulation assay"
+  },
+  {
+   "code": "63561-5",
+   "aliases": [
+    "ttp ratio",
+    "ttpa ratio",
+    "ratio ttpa",
+    "aptt ratio",
+    "ratio de cefalina"
+   ],
+   "units": "ratio",
+   "display": "aPTT actual/normal in Platelet poor plasma by Coagulation assay"
+  },
+  {
+   "code": "3255-7",
+   "aliases": [
+    "fibrinogeno"
+   ],
+   "units": "mass_conc",
+   "display": "Fibrinogen [Mass/volume] in Platelet poor plasma by Coagulation assay"
+  },
+  {
+   "code": "32623-1",
+   "aliases": [
+    "volumen plaquetar medio",
+    "volumen plaquetario medio",
+    "vpm",
+    "mpv"
+   ],
+   "units": "fl",
+   "display": "Platelet [Entitic mean volume] in Blood by Automated count"
+  },
+  {
+   "code": "3094-0",
+   "aliases": [
+    "bun",
+    "nitrogeno ureico"
+   ],
+   "units": "mass_conc",
+   "display": "Urea nitrogen [Mass/volume] in Serum or Plasma"
+  },
+  {
+   "code": "13458-5",
+   "aliases": [
+    "vldl colesterol",
+    "colesterol vldl",
+    "vldl"
+   ],
+   "units": "mass_conc",
+   "display": "Cholesterol in VLDL [Mass/volume] in Serum or Plasma by calculation"
+  },
+  {
+   "code": "19868-9",
+   "aliases": [
+    "fvc",
+    "capacidad vital forzada",
+    "cvf"
+   ],
+   "units": "volume_l",
+   "display": "Forced vital capacity [Volume] Respiratory system by Spirometry",
+   "category": "exam"
+  },
+  {
+   "code": "20150-9",
+   "aliases": [
+    "fev1",
+    "vems"
+   ],
+   "units": "volume_l",
+   "display": "FEV1",
+   "category": "exam"
+  },
+  {
+   "code": "19926-5",
+   "aliases": [
+    "fev1/fvc",
+    "fev1 fvc",
+    "vems/cvf"
+   ],
+   "units": "percent",
+   "display": "FEV1/FVC",
+   "category": "exam"
+  },
+  {
+   "code": "19927-3",
+   "aliases": [
+    "fef 25-75%",
+    "fef 25-75",
+    "fef25-75",
+    "mmef"
+   ],
+   "units": "flow",
+   "display": "Gas flow FEV 25%-75%",
+   "category": "exam"
+  },
+  {
+   "code": "33452-4",
+   "aliases": [
+    "pef",
+    "flujo espiratorio maximo"
+   ],
+   "units": "flow",
+   "display": "Maximum expiratory gas flow Respiratory system airway",
+   "category": "exam"
+  },
+  {
+   "code": "8280-0",
+   "aliases": [
+    "perimetro abdominal",
+    "circunferencia de cintura",
+    "perimetro de cintura"
+   ],
+   "units": "length",
+   "display": "Waist Circumference at umbilicus by Tape measure",
+   "category": "exam"
+  },
+  {
+   "code": "769-0",
+   "aliases": [
+    "segmentados",
+    "neutrofilos segmentados"
+   ],
+   "units": "percent",
+   "display": "Segmented neutrophils/Leukocytes in Blood by Manual count"
+  },
+  {
+   "code": "25428-4",
+   "aliases": [
+    "glucosa orina"
+   ],
+   "units": "presence",
+   "display": "Glucose [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "20454-5",
+   "aliases": [
+    "proteinas orina"
+   ],
+   "units": "presence",
+   "display": "Protein [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "2514-8",
+   "aliases": [
+    "cuerpos cetonicos orina",
+    "cuerpos cetonicos",
+    "c cetonicos",
+    "cetonas orina"
+   ],
+   "units": "presence",
+   "display": "Ketones [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5770-3",
+   "aliases": [
+    "bilirrubina orina"
+   ],
+   "units": "presence",
+   "display": "Bilirubin.total [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5818-0",
+   "aliases": [
+    "urobilinogeno orina",
+    "urobilinogeno"
+   ],
+   "units": "presence",
+   "display": "Urobilinogen [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5802-4",
+   "aliases": [
+    "nitritos orina",
+    "nitritos"
+   ],
+   "units": "presence",
+   "display": "Nitrite [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5799-2",
+   "aliases": [
+    "leucocitos orina",
+    "esterasa leucocitaria"
+   ],
+   "units": "presence",
+   "display": "Leukocyte esterase [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5794-3",
+   "aliases": [
+    "hematies orina",
+    "sangre orina",
+    "hemoglobina orina"
+   ],
+   "units": "presence",
+   "display": "Hemoglobin [Presence] in Urine by Test strip"
+  },
+  {
+   "code": "5811-5",
+   "aliases": [
+    "densidad orina"
+   ],
+   "units": "sg",
+   "display": "Specific gravity of Urine by Test strip"
+  },
+  {
+   "code": "5803-2",
+   "aliases": [
+    "ph orina"
+   ],
+   "units": "ph",
+   "display": "pH of Urine by Test strip"
   }
  ],
  "unit_groups": {
@@ -613,7 +850,8 @@
    "10*9/L",
    "10*12/L",
    "/uL",
-   "/mm3"
+   "/mm3",
+   "10*3/L"
   ],
   "percent": [
    "%"
@@ -654,10 +892,34 @@
    "m"
   ],
   "bmi": [
-   "kg/m2"
+   "kg/m2",
+   ""
   ],
   "cel": [
    "Cel"
+  ],
+  "time": [
+   "s"
+  ],
+  "ratio": [
+   "",
+   "1",
+   "{ratio}"
+  ],
+  "volume_l": [
+   "L"
+  ],
+  "flow": [
+   "L/s"
+  ],
+  "presence": [],
+  "sg": [
+   "",
+   "1"
+  ],
+  "ph": [
+   "",
+   "[pH]"
   ]
  }
 }

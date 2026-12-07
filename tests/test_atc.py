@@ -20,7 +20,12 @@ PRODUCTS = {
     8: ("MEZCLA B 10 mg", [("N02B", "Otros analgésicos"), ("N02BB", "Pirazolonas"), ("N02BB02", "metamizol")]),
     9: ("PARECIDO A 5 mg", [("C09AA", "IECA"), ("C09AA02", "enalapril")]),
     10: ("PARECIDO B 5 mg", [("C09AA", "IECA"), ("C09AA05", "ramipril")]),
+    11: ("ANALGEX 500 mg COMPRIMIDOS", [("C05CA", "Bioflavonoides"), ("C05CA53", "diosmina, combinaciones")]),
+    12: ("APROVEL 150 mg", [("C09CA", "ARA II"), ("C09CA04", "irbesartán")]),
+    14: ("COMPLEJO B 10 mg", [("A11EA", "Complejo vitamínico B"), ("A11EA00", "complejo B")]),
+    13: ("DOLORAX 25 mg", [("M01AE", "Derivados del ácido propiónico"), ("M01AE17", "dexketoprofeno")]),
 }
+VTM = {12: "irbesartan", 1: "ibuprofeno", 2: "ibuprofeno", 3: "ibuprofeno + pseudoefedrina"}
 
 
 class FakeCima:
@@ -29,6 +34,11 @@ class FakeCima:
 
     def __call__(self, path, params):
         self.calls.append((path, params))
+        if path == "medicamentos" and "practiv1" in params:
+            q = params["practiv1"].lower()
+            rows = [{"nregistro": str(k), "nombre": PRODUCTS[k][0], "comerc": True, "vtm": {"nombre": v}}
+                    for k, v in VTM.items() if q in v]
+            return {"totalFilas": len(rows), "resultados": rows}
         if path == "medicamentos":
             q = params["nombre"].lower()
             rows = [{"nregistro": str(k), "nombre": n, "comerc": True} for k, (n, _) in PRODUCTS.items() if q in n.lower()]
@@ -47,7 +57,7 @@ def lookup(tmp_path):
 @pytest.mark.parametrize("text,query", [
     ("Ibuprofeno 600 mg cada 8 horas", "ibuprofeno"), ("Ácido acetilsalicílico 100 mg", "acido acetilsalicilico"),
     ("Omeprazol 20", "omeprazol"), ("Paracetamol (si dolor)", "paracetamol"), ("Adiro 100", "adiro"),
-    ("Enantyum comprimidos", "enantyum"), ("Sulfato de hierro 80 mg", "sulfato de hierro")])
+    ("Dolorax comprimidos", "dolorax"), ("Sulfato de hierro 80 mg", "sulfato de hierro")])
 def test_query_drops_dose_form_and_notes(text, query):
     assert atc.query_for(text) == query
 
@@ -67,6 +77,39 @@ def test_brand_name(lookup):
 def test_disagreeing_products_fall_back_to_shared_subgroup_or_nothing(lookup):
     assert lookup.lookup("Parecido").code == "C09AA"          # same chemical subgroup (5 characters)
     assert lookup.lookup("Mezcla") is None                    # only share N02B (4 characters): too vague, no code
+
+
+def test_trailing_words_are_dropped_until_a_product_matches(lookup):
+    assert lookup.lookup("ANALGEX LABORATORIOS SUR - 500 mg 60 COMPRIMIDOS").code == "C05CA53"
+    assert lookup.lookup("Dolorax colirio").code == "M01AE17"
+
+
+def test_active_ingredient_fallback_uses_single_ingredient_products_only(lookup):
+    assert lookup.lookup("Irbesartán 150 mg").code == "C09CA04"       # no product named IRBESARTAN: by ingredient
+
+
+def test_shortening_never_ends_in_a_generic_word(lookup):
+    assert lookup.lookup("Complejo vitamínico con zinc") is None   # not "complejo" -> COMPLEJO B
+
+
+def test_typos_are_not_guessed(lookup):
+    assert lookup.lookup("Dolorx") is None
+
+
+def test_user_confirmed_corrections(tmp_path):
+    lk = atc.AtcLookup(FakeCima(), tmp_path / "c.json", {"Dolorx": "Dolorax"})
+    assert lk.lookup("Dolorx 25 mg").code == "M01AE17"
+
+
+def test_old_cache_keeps_codes_and_retries_misses(tmp_path):
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"ibuprofeno": {"code": "M01AE01", "display": "ibuprofeno"}, "analgex elam pharma -": None}))
+    fake = FakeCima()
+    lk = atc.AtcLookup(fake, path)
+    assert lk.lookup("Ibuprofeno") is not None and fake.calls == []
+    assert lk.lookup("ANALGEX LABORATORIOS SUR - 500 mg").code == "C05CA53" and fake.calls
+    lk.save()
+    assert json.loads(path.read_text())["version"] == atc.CACHE_VERSION
 
 
 def test_unknown_and_too_short_names(lookup):
@@ -91,7 +134,7 @@ def test_network_errors_give_no_code_and_are_not_cached(tmp_path):
     lk = atc.AtcLookup(broken, tmp_path / "c.json")
     assert lk.lookup("Ibuprofeno 600") is None
     lk.save()
-    assert json.loads((tmp_path / "c.json").read_text()) == {}
+    assert json.loads((tmp_path / "c.json").read_text())["entries"] == {}
 
 
 def test_bundle_gets_valid_atc_coding_and_keeps_text(lookup):

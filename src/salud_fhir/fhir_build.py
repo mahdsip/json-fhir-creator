@@ -106,7 +106,7 @@ def _quantity(value: float, o: Obs, comparator: str | None = None) -> dict:
 
 
 def observation(o: Obs, p: Persona, sha: str, i: int, date: str | None, doc_urn: str, tipo: str) -> dict:
-    code = loinc.lookup(o.nombre, o.unidad_ucum)
+    code = loinc.lookup(o.nombre, o.unidad_ucum, textual=o.numero is None)
     res: dict[str, Any] = {
         "resourceType": "Observation", "meta": _meta(sha), "status": "preliminary",
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",

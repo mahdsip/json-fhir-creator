@@ -47,6 +47,7 @@ class Config:
     bedrock_profile: str = ""
     auto_approve: bool = False                # true: los FHIR salen "final" con la etiqueta aprobado_auto
     atc: bool = True                          # códigos ATC de la medicación (consulta pública a la AEMPS)
+    atc_corrections: dict[str, str] = field(default_factory=dict)   # nombre mal escrito -> nombre correcto
 
 
 def persona_id(carpeta: str) -> str:
@@ -115,4 +116,5 @@ def load(path: Path = DEFAULT_CONFIG) -> Config:
         bedrock_profile=bedrock.get("perfil", ""),
         auto_approve=bool(opts.get("aprobacion_automatica", False)),
         atc=bool(opts.get("codigos_atc", True)),
+        atc_corrections={str(k): str(v) for k, v in ((raw.get("atc") or {}).get("correcciones") or {}).items()},
     )

@@ -153,8 +153,9 @@ oficial.
 
 ### LOINC: resultados y constantes
 
-**1. Normalizar la unidad a UCUM** (`units.normalize_unit`): "mg/dl" → `mg/dL`, "10^3/µL" → `10*3/uL`, "µUI/mL" → `u[IU]/mL`,
-"°C" → `Cel`. Una unidad desconocida se queda como texto, sin código UCUM.
+**1. Normalizar la unidad a UCUM** (`units.normalize_unit`): "mg/dl" → `mg/dL`, "µUI/mL" → `u[IU]/mL`, "°C" → `Cel`, y las
+formas habituales de escribir los recuentos: "x 10³ µl", "·10³/µl", "10^9^/l" → `10*3/uL`, `10*9/L`; también "kgs", "cms",
+"litros", "litros/s" o "sg" (segundos). Una unidad desconocida se queda como texto, sin código UCUM.
 
 **2. Interpretar el número** (`units.parse_value`): coma o punto decimal, separador de miles en recuentos
 ("11.200 /µL" → 11200) y comparadores ("<0,5" → 0,5 con `comparator = "<"`).
@@ -164,14 +165,18 @@ sin "en suero", "en sangre"…) y se compara con los alias en español de la tab
 del documento es compatible** con la propiedad del código: el mismo análisis con otra unidad es otro código LOINC
 (glucosa en mg/dL es `2345-7`; en mmol/L sería otro), y el porcentaje y el valor absoluto de un leucocito también
 (neutrófilos % `770-8`, neutrófilos absolutos `751-8`). Con una unidad no admitida, el resultado se escribe **solo con
-texto**.
+texto**. Los resultados en texto ("Negativo", "+") solo encajan con códigos cualitativos, como los de la tira de orina, y
+solo si el nombre lo deja claro ("glucosa en orina", no "glucosa").
 
 **4. Completar la observación**: categoría `laboratory` o `vital-signs`, rango de referencia si el documento lo trae e
 interpretación (`H` alto, `L` bajo, `N` normal) calculada por el código a partir de ese rango, nunca por el modelo.
 
-**La tabla**: 62 códigos de las pruebas más habituales (hemograma y fórmula leucocitaria, bioquímica, lípidos, función
-hepática y renal, iones, tiroides, vitaminas, hierro, PCR, PSA, INR) y 8 constantes vitales, con 16 grupos de unidades
-compatibles. El nombre oficial de cada código está en la tabla y se comprueba con `salud-fhir verificar-loinc` contra
+**La tabla**: 86 códigos: hemograma y fórmula leucocitaria, volumen plaquetar medio, bioquímica, lípidos (incluido VLDL),
+función hepática y renal (incluido BUN), iones, tiroides, vitaminas, hierro, PCR, PSA, coagulación (tiempo de protrombina,
+TTPA y su ratio, INR, fibrinógeno), tira de orina (glucosa, proteínas, cetonas, bilirrubina, urobilinógeno, nitritos,
+leucocitos, hematíes, densidad, pH), espirometría (FVC, FEV1, FEV1/FVC, FEF 25-75 %, PEF), constantes vitales y perímetro
+abdominal, con sus grupos de unidades compatibles. **El índice de Quick (%) no se codifica**: no tiene un equivalente
+LOINC limpio (5894-1 es un cociente de tiempos y 3289-6 mide la actividad del factor II). El nombre oficial de cada código está en la tabla y se comprueba con `salud-fhir verificar-loinc` contra
 [tx.fhir.org](https://tx.fhir.org). El grupo sanguíneo del paciente, si se configura, se escribe como `Observation`
 LOINC `882-1`. Las pruebas que no están en la tabla se escriben solo con su nombre.
 
@@ -197,7 +202,9 @@ GET https://cima.aemps.es/cima/rest/medicamentos?nombre=omeprazol&pagina=1&pages
 CIMA busca el término en cualquier parte del nombre del producto, así que "omeprazol" también devuelve productos de
 ESOMEPRAZOL e "ibuprofeno" devuelve antigripales como "GRIPPOSTAD CON IBUPROFENO". Se leen hasta 4 páginas.
 
-**3. Quedarse solo con los productos exactos**: cuenta un producto si su nombre, normalizado igual, es el término o
+**3. Quedarse solo con los productos exactos** (y, si no hay ninguno, buscar de nuevo quitando palabras del final, como el
+nombre de un laboratorio: "Analgex Laboratorios Sur" → "analgex", pero nunca hasta quedarse en una palabra genérica como "complejo"
+o "ácido"; y por último por **principio activo**, solo con productos de una única sustancia, que sea exactamente esa): cuenta un producto si su nombre, normalizado igual, es el término o
 empieza por el término seguido de un espacio. "OMEPRAZOL CINFA 20 mg" se queda; ESOMEPRAZOL y las combinaciones, no.
 Los nombres comerciales funcionan igual: "adiro" se queda con "ADIRO 100 MG…". Como mucho 5 productos, primero los
 comercializados.
@@ -231,6 +238,14 @@ protones (nivel 4), `A02BC01` omeprazol (nivel 5, la sustancia).
 
 `userSelected: false` indica que el código lo ha asignado el programa, no una persona. Una medicación que ya tiene
 código no se toca.
+
+**Correcciones confirmadas**: un nombre mal escrito (OCR o errata) no se adivina. Si tú confirmas la corrección, se pone
+en la configuración privada y se aplica antes de buscar:
+
+```toml
+[atc.correcciones]
+"Paracetamo" = "Paracetamol"
+```
 
 #### Detalles
 - **Caché**: cada nombre limpio se consulta una sola vez. La respuesta, también "sin código", se guarda en
@@ -337,7 +352,8 @@ salud-fhir ejecutar                     # todo lo nuevo o cambiado
 salud-fhir aprobar ~/…/salud/FHIR/<Persona>/2025/<fichero>.fhir.json
 salud-fhir aprobar --automatico ~/…/salud/FHIR   # aprobar sin revisión lo que siga en borrador
 salud-fhir resumen                      # reconstruir 00_Resumen_Clinico
-salud-fhir codificar-atc                # añadir ATC a la medicación de ficheros ya generados (no toca lo revisado)
+salud-fhir codificar                    # añadir lo que falte (LOINC, unidades UCUM, ATC) a ficheros ya generados
+salud-fhir codificar-atc                # solo ATC
 salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
 ```
 

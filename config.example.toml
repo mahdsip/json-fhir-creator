@@ -25,3 +25,8 @@ sexo = "female"          # male | female | other | unknown
 grupo_sanguineo = "A+"   # opcional
 
 [personas."Familiar_2"]
+
+# Correcciones de nombres de medicamentos mal escritos (OCR o erratas), confirmadas por ti.
+# Clave: el nombre como aparece en el documento; valor: el nombre correcto. Solo se corrige lo que está aquí.
+# [atc.correcciones]
+# "Paracetamo" = "Paracetamol"

@@ -20,15 +20,33 @@ _UCUM = {
 }
 
 
+_SUPERSCRIPT = {"10¹²": "10^12", "10⁹": "10^9", "10⁶": "10^6", "10³": "10^3", "²": "2", "³": "3"}
+_POWER = re.compile(r"^x?10\^?(3|6|9|12)/?(ul|l|mm3)$")
+_POWER_UCUM = {("3", "ul"): "10*3/uL", ("3", "mm3"): "10*3/uL", ("6", "ul"): "10*6/uL", ("6", "mm3"): "10*6/uL",
+               ("9", "l"): "10*9/L", ("12", "l"): "10*12/L", ("3", "l"): "10*3/L"}
+_EXTRA = {"kgs": "kg", "kilos": "kg", "cms": "cm", "l": "L", "litro": "L", "litros": "L", "l/s": "L/s",
+          "litros/s": "L/s", "litros/seg": "L/s", "l/seg": "L/s", "s": "s", "sg": "s", "seg": "s", "segs": "s",
+          "segundos": "s", "1": "1", "[ph]": "[pH]", "ratio": "{ratio}", "{ratio}": "{ratio}"}
+
+
 def normalize_unit(raw: str) -> str | None:
     """Return the UCUM code for a unit written in a document, or None if unknown."""
     if raw is None:
         return None
-    s = raw.strip().lower().replace("µ", "u").replace("μ", "u").replace("²", "2").replace("³", "3")
+    s = raw.strip()
+    for k, v in _SUPERSCRIPT.items():
+        s = s.replace(k, v)
+    s = s.lower().replace("µ", "u").replace("μ", "u").replace("·", "").replace("×", "x")
     s = s.replace("º", "").replace("°", "").replace(" ", "")
+    s = re.sub(r"\^(?=/)|\^$", "", s)          # "10^9^/l" -> "10^9/l"
     if s == "":
         return ""
-    return _UCUM.get(s)
+    if s in _UCUM:
+        return _UCUM[s]
+    m = _POWER.match(s)
+    if m:
+        return _POWER_UCUM.get((m.group(1), m.group(2)))
+    return _EXTRA.get(s)
 
 
 _NUM = re.compile(r"^(?P<cmp><=|>=|<|>|≤|≥)?\s*(?P<num>[+-]?\d[\d.,]*)$")

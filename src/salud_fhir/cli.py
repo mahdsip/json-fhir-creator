@@ -101,7 +101,7 @@ def _extractor(cfg: Config, model: str | None, motor: str | None = None):
 
 
 def _atc_lookup(cfg: Config) -> "atc.AtcLookup | None":
-    return atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json") if cfg.atc else None
+    return atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json", cfg.atc_corrections) if cfg.atc else None
 
 
 def cmd_ejecutar(args) -> int:
@@ -163,14 +163,15 @@ def cmd_aprobar(args) -> int:
     return 0
 
 
-def cmd_atc(args) -> int:
-    """Add ATC codes to the MedicationStatements of existing files (files reviewed by a person are left alone)."""
+def _recode(args, do_atc: bool, do_loinc: bool) -> int:
+    """Add missing codes to existing files (files reviewed by a person are left alone)."""
     cfg = _cfg(args)
     from .fhir_build import validate
+    from .recode import code_observations
     from .writer import write_json
-    lookup = atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json")
+    lookup = atc.AtcLookup(atc.http_fetch(), cfg.state_dir / "atc_cache.json", cfg.atc_corrections) if do_atc else None
     root = cfg.output_dir
-    files = changed = coded = skipped_reviewed = 0
+    files = changed = n_atc = n_loinc = n_units = skipped_reviewed = 0
     touched: set[str] = set()
     try:
         with State(cfg.state_dir):  # same lock as `ejecutar`: never two writers at once
@@ -186,10 +187,11 @@ def cmd_atc(args) -> int:
                     skipped_reviewed += 1
                     continue
                 files += 1
-                n = atc.code_medications(bundle, lookup)
-                if n and write_json(root, tuple(rel.parts), validate(bundle)):
+                a = atc.code_medications(bundle, lookup) if lookup else 0
+                lo, un = code_observations(bundle) if do_loinc else (0, 0)
+                if (a or lo or un) and write_json(root, tuple(rel.parts), validate(bundle)):
                     changed += 1
-                    coded += n
+                    n_atc, n_loinc, n_units = n_atc + a, n_loinc + lo, n_units + un
                     touched.add(rel.parts[0])
             for carpeta in sorted(touched):
                 resumen.rebuild(cfg, cfg.personas[carpeta])
@@ -197,10 +199,20 @@ def cmd_atc(args) -> int:
         print(exc, file=sys.stderr)
         return 3
     finally:
-        lookup.save()
-    print(f"ficheros revisados={files} modificados={changed} medicaciones_codificadas={coded} "
-          f"omitidos_por_revision_humana={skipped_reviewed} consultas_cima={lookup.calls}")
+        if lookup:
+            lookup.save()
+    print(f"ficheros revisados={files} modificados={changed} medicaciones_atc={n_atc} observaciones_loinc={n_loinc} "
+          f"unidades_ucum={n_units} omitidos_por_revision_humana={skipped_reviewed}"
+          + (f" consultas_cima={lookup.calls}" if lookup else ""))
     return 0
+
+
+def cmd_codificar(args) -> int:
+    return _recode(args, do_atc=True, do_loinc=True)
+
+
+def cmd_atc(args) -> int:
+    return _recode(args, do_atc=True, do_loinc=False)
 
 
 def cmd_loinc(args) -> int:
@@ -240,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--automatico", action="store_true",
                    help="marca como aprobado_auto (sin revisión humana) en vez de revisado; no toca lo ya revisado")
     s.set_defaults(fn=cmd_aprobar)
+    s = sub.add_parser("codificar", help="añade los códigos que falten (LOINC, unidades UCUM y ATC) a los ficheros existentes")
+    s.add_argument("--persona")
+    s.set_defaults(fn=cmd_codificar)
     s = sub.add_parser("codificar-atc", help="añade códigos ATC (AEMPS/CIMA) a la medicación de los ficheros existentes")
     s.add_argument("--persona")
     s.set_defaults(fn=cmd_atc)
