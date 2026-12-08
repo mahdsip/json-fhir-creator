@@ -355,6 +355,7 @@ salud-fhir resumen                      # reconstruir 00_Resumen_Clinico
 salud-fhir codificar                    # añadir lo que falte (LOINC, unidades UCUM, ATC) a ficheros ya generados
 salud-fhir codificar-atc                # solo ATC
 salud-fhir exportar-sqlite              # copia SQLite plana (para Grafana); la publica si hay [grafana] publicar
+salud-fhir aplicar-verificaciones       # marcar como revisados los documentos verificados desde Grafana
 salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
 ```
 
@@ -370,6 +371,14 @@ para no duplicar. Con `[grafana] publicar = "alias:./"` en la configuración, la
 la [Grafana de salud de monitoring](https://github.com/mahdsip/monitoring#grafana-de-salud-grafana-salud)). Con una clave
 `rrsync -wo` (solo escritura) el destino tiene que ser la carpeta (`alias:./`), no el nombre del fichero. El servicio
 semanal la regenera y la publica al terminar (`ExecStopPost`), también si algún documento ha fallado.
+
+**Verificar desde Grafana.** Las tablas del dashboard de paciente tienen una columna «verificar» que abre el servicio
+`salud-verificar` de monitoring. Al confirmar, el servicio marca el documento como revisado en su copia SQLite (el
+dashboard lo muestra al momento) y lo apunta en una cola (`verificaciones.jsonl`, una línea JSON por documento con
+`doc_id` y `fhir_file`). Con `[grafana] cola = "alias:verificaciones.jsonl"` (clave `rrsync -ro`, solo lectura),
+`exportar-sqlite` trae la cola y marca esos documentos como `revisado` en los FHIR antes de crear la copia nueva (lo
+mismo que `salud-fhir aprobar`); `--sin-cola` lo salta. La cola solo crece y aplicarla de nuevo no cambia nada. Se
+verifica el documento entero. Si la cola no se puede traer, se avisa y la exportación sigue.
 
 ### Ejecución semanal
 

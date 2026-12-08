@@ -34,3 +34,6 @@ grupo_sanguineo = "A+"   # opcional
 # Copia SQLite para Grafana (salud-fhir exportar-sqlite). Destino rsync; con una clave rrsync -wo, la carpeta ("alias:./").
 # [grafana]
 # publicar = "alias-ssh:./"
+# Cola de los enlaces «Verificar…» de los dashboards (servicio salud-verificar). Con una clave rrsync -ro, el fichero.
+# Se aplica (documentos marcados como revisados) antes de cada exportar-sqlite.
+# cola = "alias-ssh-cola:verificaciones.jsonl"

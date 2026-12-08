@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import urllib.request
 from collections import Counter
@@ -215,11 +216,31 @@ def cmd_atc(args) -> int:
     return _recode(args, do_atc=True, do_loinc=False)
 
 
+def _apply_queue(cfg) -> bool:
+    """Fetch and apply the Grafana verification queue; a failure is reported but does not stop the export."""
+    from . import verificaciones
+    try:
+        queue = verificaciones.fetch(cfg, cfg.state_dir / "verificaciones.jsonl")
+        res = verificaciones.apply(cfg, queue)
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"cola de verificaciones: {exc}", file=sys.stderr)
+        return False
+    print(f"cola de verificaciones: {res.marked} documentos marcados como revisados, {res.already} ya lo estaban"
+          + (f", {len(res.missing)} no encontrados" if res.missing else ""))
+    return True
+def cmd_verificaciones(args) -> int:
+    cfg = _cfg(args)
+    if not cfg.verify_queue:
+        print("falta [grafana] cola en la configuración", file=sys.stderr)
+        return 2
+    return 0 if _apply_queue(cfg) else 1
 def cmd_exportar(args) -> int:
     """Rebuild the SQLite copy and, if configured, publish it (rsync over SSH) for the dashboards."""
     import subprocess
     from . import export
     cfg = _cfg(args)
+    if cfg.verify_queue and not args.sin_cola:
+        _apply_queue(cfg)          # first, so the new copy already has the documents verified in Grafana
     target = Path(args.salida) if args.salida else cfg.state_dir / "salud.sqlite"
     counts = export.build(cfg, target)
     print("sqlite:", target, " ".join(f"{k}={v}" for k, v in counts.items()))
@@ -280,7 +301,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("exportar-sqlite", help="crea una copia SQLite de los FHIR (para Grafana) y la publica si está configurado")
     s.add_argument("--salida", help="fichero SQLite (por defecto, en la carpeta de estado)")
     s.add_argument("--publicar", help="destino rsync (p. ej. alias:fichero); por defecto [grafana] publicar")
+    s.add_argument("--sin-cola", action="store_true", help="no aplica antes la cola de verificaciones ([grafana] cola)")
     s.set_defaults(fn=cmd_exportar)
+    s = sub.add_parser("aplicar-verificaciones",
+                       help="marca como revisados los documentos verificados desde Grafana ([grafana] cola)")
+    s.set_defaults(fn=cmd_verificaciones)
     s = sub.add_parser("verificar-loinc", help="compara la tabla LOINC con un servidor de terminología")
     s.set_defaults(fn=cmd_loinc)
     args = ap.parse_args(argv)
