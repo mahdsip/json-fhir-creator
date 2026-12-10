@@ -383,6 +383,21 @@ esté entre los candidatos se descarta) y clasifica cada diagnóstico como activ
 También codifica los ficheros revisados por una persona (conserva la etiqueta). Los documentos hechos se apuntan en
 `snomed_hecho.json` con la versión del índice; `--rehacer` los repite. El servicio semanal lo ejecuta tras `ejecutar`.
 
+### Resumen de cada paciente
+
+`salud-fhir resumen` (y cualquier ejecución que cambie documentos) escribe en `00_Resumen_Clinico/` de cada persona:
+
+- `resumen.md`: resumen legible con datos básicos, problemas activos (los mencionados en los últimos 3 años y, aparte,
+  los más antiguos), antecedentes personales resueltos, alergias, medicación de los últimos 2 años, vacunas y el último
+  valor fuera de rango de cada prueba en los últimos 2 años.
+- `resumen_ips.fhir.json`: lo mismo como Bundle `document` con una Composition con las secciones del International
+  Patient Summary (problemas 11450-4, antecedentes 11348-0, alergias 48765-2, medicación 10160-0, vacunas 11369-6,
+  resultados 30954-2). No se declara conforme al perfil IPS porque parte de los elementos no tienen código.
+
+No usa ningún modelo: agrupa lo que dicen los documentos (por código SNOMED CT, ATC o LOINC si lo hay y no es demasiado
+general; si no, por nombre), deja fuera los hallazgos normales y se queda con la mención más reciente. El servicio
+semanal lo regenera para que las ventanas de tiempo se actualicen.
+
 ### Copia SQLite y Grafana
 
 `salud-fhir exportar-sqlite` crea `~/.local/state/salud-fhir/salud.sqlite` (modo 600) con una fila por dato clínico:

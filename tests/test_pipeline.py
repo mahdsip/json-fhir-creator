@@ -92,7 +92,7 @@ def test_scan_skips_software_folders_output_folder_and_hidden(cfg):
 def test_summary_is_built_from_documents_and_not_rewritten_when_unchanged(cfg, extractor):
     do_run(cfg, extractor)
     p = cfg.personas["PersonaA"]
-    assert len(resumen.rebuild(cfg, p)) == 3
+    assert len(resumen.rebuild(cfg, p)) == 5            # 3 FHIR summaries + resumen.md + resumen_ips.fhir.json
     assert resumen.rebuild(cfg, p) == []
     meds = json.loads((cfg.output_dir / "PersonaA" / "00_Resumen_Clinico" / "medicacion.fhir.json").read_text())
     assert meds["entry"][0]["resource"]["medicationCodeableConcept"]["text"] == "Ibuprofeno"

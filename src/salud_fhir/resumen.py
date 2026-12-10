@@ -57,6 +57,8 @@ def rebuild(cfg: Config, p: Persona) -> list[str]:
     for name, resources in outputs.items():
         if resources and write_json(cfg.output_dir, (p.carpeta, SUMMARY_DIR, name), fhir_build.summary_bundle(resources)):
             changed.append(f"{p.carpeta}/{SUMMARY_DIR}/{name}")
+    from . import resumen_paciente          # readable summary and IPS-shaped document
+    changed += resumen_paciente.rebuild(cfg, p, SUMMARY_DIR)
     return changed
 
 
