@@ -34,6 +34,7 @@ CREATE TABLE allergies (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, s
                         verification TEXT, snomed TEXT, snomed_display TEXT);
 CREATE TABLE immunizations (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, vaccine TEXT, status TEXT,
                             snomed TEXT, snomed_display TEXT);
+CREATE TABLE summaries (persona TEXT PRIMARY KEY, markdown TEXT);
 CREATE INDEX obs_patient_date ON observations (persona, date);
 CREATE INDEX obs_loinc ON observations (loinc);
 """
@@ -131,10 +132,14 @@ def build(cfg: Config, target: Path, today: date | None = None) -> dict[str, int
                 db.execute("INSERT INTO immunizations VALUES (?,?,?,?,?,?,?,?)", (
                     persona, pid, doc_id, r.get("occurrenceDateTime"), r.get("vaccineCode", {}).get("text"), r.get("status"),
                     sn.get("code"), sn.get("display")))
+    for p in cfg.personas.values():                     # readable summary (resumen_paciente), for the dashboards
+        md = root / p.carpeta / SUMMARY_DIR / "resumen.md"
+        if md.is_file():
+            db.execute("INSERT INTO summaries VALUES (?,?)", (p.carpeta, md.read_text(encoding="utf-8")))
     db.commit()
     counts = {t: db.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
               for t in ("patients", "documents", "observations", "conditions", "medications", "allergies", "immunizations",
-                        "family_history")}
+                        "family_history", "summaries")}
     db.close()
     os.chmod(tmp, 0o600)
     os.replace(tmp, target)

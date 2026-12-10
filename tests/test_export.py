@@ -12,7 +12,7 @@ def test_sqlite_export_has_one_row_per_item_and_skips_summaries(cfg, extractor, 
     target = tmp_path / "out" / "salud.sqlite"
     counts = export.build(cfg, target, today=date(2026, 1, 1))
     assert counts == {"patients": 1, "documents": 1, "observations": 4, "conditions": 0,
-                      "medications": 1, "allergies": 1, "immunizations": 1, "family_history": 0}
+                      "medications": 1, "allergies": 1, "immunizations": 1, "family_history": 0, "summaries": 1}
     assert oct(target.stat().st_mode & 0o777) == "0o600"
     db = sqlite3.connect(target)
     assert db.execute("SELECT persona, birth_date, gender, age FROM patients").fetchone() == ("PersonaA", "1980-01-02", "female", 45)
