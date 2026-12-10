@@ -49,6 +49,7 @@ class Config:
     atc: bool = True                          # códigos ATC de la medicación (consulta pública a la AEMPS)
     atc_corrections: dict[str, str] = field(default_factory=dict)   # nombre mal escrito -> nombre correcto
     sqlite_publish: str = ""                  # destino rsync de la copia SQLite (Grafana), p. ej. "alias:salud.sqlite"
+    snomed_dir: Path = Path.home() / ".local/share/salud-fhir/snomed"   # paquetes RF2 e índice (fuera del repo: licencia)
     verify_queue: str = ""                    # origen rsync de la cola de verificaciones de Grafana, p. ej. "alias:verificaciones.jsonl"
 
 
@@ -121,4 +122,5 @@ def load(path: Path = DEFAULT_CONFIG) -> Config:
         atc_corrections={str(k): str(v) for k, v in ((raw.get("atc") or {}).get("correcciones") or {}).items()},
         sqlite_publish=str((raw.get("grafana") or {}).get("publicar", "")),
         verify_queue=str((raw.get("grafana") or {}).get("cola", "")),
+        snomed_dir=Path((raw.get("snomed") or {}).get("carpeta", "~/.local/share/salud-fhir/snomed")).expanduser(),
     )

@@ -15,6 +15,7 @@ from pathlib import Path
 from . import fhir_build
 from .config import Config
 from .resumen import SUMMARY_DIR
+SNOMED = "http://snomed.info/sct"
 
 SCHEMA = """
 CREATE TABLE patients (patient_id TEXT PRIMARY KEY, persona TEXT, birth_date TEXT, gender TEXT, age INTEGER);
@@ -24,12 +25,15 @@ CREATE TABLE observations (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT
                            loinc TEXT, loinc_display TEXT, value REAL, comparator TEXT, unit TEXT, value_text TEXT,
                            ref_low REAL, ref_high REAL, ref_text TEXT, interpretation TEXT, status TEXT);
 CREATE TABLE conditions (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, name TEXT, code TEXT, code_system TEXT,
-                         verification TEXT);
+                         verification TEXT, clinical_status TEXT, snomed_display TEXT);
+CREATE TABLE family_history (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, relationship TEXT, name TEXT,
+                             code TEXT, snomed_display TEXT);
 CREATE TABLE medications (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, name TEXT, atc TEXT, atc_display TEXT,
                           dosage TEXT);
 CREATE TABLE allergies (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, substance TEXT, reaction TEXT,
-                        verification TEXT);
-CREATE TABLE immunizations (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, vaccine TEXT, status TEXT);
+                        verification TEXT, snomed TEXT, snomed_display TEXT);
+CREATE TABLE immunizations (persona TEXT, patient_id TEXT, doc_id TEXT, date TEXT, vaccine TEXT, status TEXT,
+                            snomed TEXT, snomed_display TEXT);
 CREATE INDEX obs_patient_date ON observations (persona, date);
 CREATE INDEX obs_loinc ON observations (loinc);
 """
@@ -100,9 +104,16 @@ def build(cfg: Config, target: Path, today: date | None = None) -> dict[str, int
                     interp, r.get("status")))
             elif rt == "Condition":
                 c = _coding(r.get("code"))
-                db.execute("INSERT INTO conditions VALUES (?,?,?,?,?,?,?,?)", (
+                db.execute("INSERT INTO conditions VALUES (?,?,?,?,?,?,?,?,?,?)", (
                     persona, pid, doc_id, r.get("recordedDate") or doc_date, r["code"].get("text"), c.get("code"), c.get("system"),
-                    _coding(r.get("verificationStatus")).get("code")))
+                    _coding(r.get("verificationStatus")).get("code"), _coding(r.get("clinicalStatus")).get("code"),
+                    _coding(r.get("code"), SNOMED).get("display")))
+            elif rt == "FamilyMemberHistory":
+                cc = ((r.get("condition") or [{}])[0].get("code")) or {}
+                sn = _coding(cc, SNOMED)
+                db.execute("INSERT INTO family_history VALUES (?,?,?,?,?,?,?,?)", (
+                    persona, pid, doc_id, r.get("date") or doc_date, r.get("relationship", {}).get("text"), cc.get("text"),
+                    sn.get("code"), sn.get("display")))
             elif rt == "MedicationStatement":
                 cc = r.get("medicationCodeableConcept", {})
                 a = _coding(cc, "http://www.whocc.no/atc")
@@ -111,15 +122,19 @@ def build(cfg: Config, target: Path, today: date | None = None) -> dict[str, int
                     " ".join(d.get("text", "") for d in r.get("dosage", [])) or None))
             elif rt == "AllergyIntolerance":
                 reaction = "; ".join(m.get("text", "") for x in r.get("reaction", []) for m in x.get("manifestation", []))
-                db.execute("INSERT INTO allergies VALUES (?,?,?,?,?,?,?)", (
+                sn = _coding(r.get("code"), SNOMED)
+                db.execute("INSERT INTO allergies VALUES (?,?,?,?,?,?,?,?,?)", (
                     persona, pid, doc_id, r.get("recordedDate") or doc_date, r.get("code", {}).get("text"), reaction or None,
-                    _coding(r.get("verificationStatus")).get("code")))
+                    _coding(r.get("verificationStatus")).get("code"), sn.get("code"), sn.get("display")))
             elif rt == "Immunization":
-                db.execute("INSERT INTO immunizations VALUES (?,?,?,?,?,?)", (
-                    persona, pid, doc_id, r.get("occurrenceDateTime"), r.get("vaccineCode", {}).get("text"), r.get("status")))
+                sn = _coding(r.get("vaccineCode"), SNOMED)
+                db.execute("INSERT INTO immunizations VALUES (?,?,?,?,?,?,?,?)", (
+                    persona, pid, doc_id, r.get("occurrenceDateTime"), r.get("vaccineCode", {}).get("text"), r.get("status"),
+                    sn.get("code"), sn.get("display")))
     db.commit()
     counts = {t: db.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
-              for t in ("patients", "documents", "observations", "conditions", "medications", "allergies", "immunizations")}
+              for t in ("patients", "documents", "observations", "conditions", "medications", "allergies", "immunizations",
+                        "family_history")}
     db.close()
     os.chmod(tmp, 0o600)
     os.replace(tmp, target)

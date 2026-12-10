@@ -234,6 +234,43 @@ def cmd_verificaciones(args) -> int:
         print("falta [grafana] cola en la configuración", file=sys.stderr)
         return 2
     return 0 if _apply_queue(cfg) else 1
+def cmd_snomed_indice(args) -> int:
+    from . import snomed
+    cfg = _cfg(args)
+    try:
+        snomed.build_index(cfg.snomed_dir)
+    except snomed.IndexMissing as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    return 0
+def cmd_codificar_snomed(args) -> int:
+    """SNOMED CT codes for diagnoses, allergies and vaccines, and the clinical status of each diagnosis."""
+    from . import codificar_snomed as cs, snomed
+    from .llm import CredentialsError
+    cfg = _cfg(args)
+    try:
+        index = snomed.Index(cfg.snomed_dir / snomed.INDEX_NAME)
+    except snomed.IndexMissing as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    coder = None
+    if not args.estimar:
+        from .bedrock import bedrock_client
+        coder = cs.Coder(bedrock_client(cfg.bedrock_profile, cfg.bedrock_region), cfg.bedrock_model)
+    try:
+        with State(cfg.state_dir):
+            tot = cs.run(cfg, index, coder, persona=args.persona, redo=args.rehacer, max_cost_usd=args.max_coste)
+    except AlreadyRunning as exc:
+        print(exc, file=sys.stderr)
+        return 3
+    except CredentialsError as exc:
+        print(exc, file=sys.stderr)
+        return 4
+    if args.estimar:
+        est = cs.estimate_cost(tot["caracteres"], tot["documentos"], cfg.bedrock_model)
+        tot["coste_estimado_usd"] = round(est, 2) if est is not None else None
+    print(" ".join(f"{k}={v}" for k, v in tot.items()))
+    return 1 if tot.get("errores") else 0
 def cmd_exportar(args) -> int:
     """Rebuild the SQLite copy and, if configured, publish it (rsync over SSH) for the dashboards."""
     import subprocess
@@ -303,6 +340,15 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--publicar", help="destino rsync (p. ej. alias:fichero); por defecto [grafana] publicar")
     s.add_argument("--sin-cola", action="store_true", help="no aplica antes la cola de verificaciones ([grafana] cola)")
     s.set_defaults(fn=cmd_exportar)
+    s = sub.add_parser("snomed-indice", help="crea el índice SNOMED CT local a partir de los paquetes RF2 ([snomed] carpeta)")
+    s.set_defaults(fn=cmd_snomed_indice)
+    s = sub.add_parser("codificar-snomed",
+                       help="SNOMED CT de diagnósticos, alergias y vacunas, y estado de cada diagnóstico (Bedrock)")
+    s.add_argument("--persona")
+    s.add_argument("--estimar", action="store_true", help="solo cuenta documentos y estima el coste; no llama al modelo")
+    s.add_argument("--rehacer", action="store_true", help="vuelve a codificar también los documentos ya hechos")
+    s.add_argument("--max-coste", type=float, help="para al superar este coste estimado en USD")
+    s.set_defaults(fn=cmd_codificar_snomed)
     s = sub.add_parser("aplicar-verificaciones",
                        help="marca como revisados los documentos verificados desde Grafana ([grafana] cola)")
     s.set_defaults(fn=cmd_verificaciones)

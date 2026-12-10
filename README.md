@@ -354,6 +354,8 @@ salud-fhir aprobar --automatico ~/…/salud/FHIR   # aprobar sin revisión lo qu
 salud-fhir resumen                      # reconstruir 00_Resumen_Clinico
 salud-fhir codificar                    # añadir lo que falte (LOINC, unidades UCUM, ATC) a ficheros ya generados
 salud-fhir codificar-atc                # solo ATC
+salud-fhir snomed-indice                # índice SNOMED CT local a partir de los paquetes RF2
+salud-fhir codificar-snomed --estimar   # SNOMED CT + estado de los diagnósticos (sin --estimar llama a Bedrock)
 salud-fhir exportar-sqlite              # copia SQLite plana (para Grafana); la publica si hay [grafana] publicar
 salud-fhir aplicar-verificaciones       # marcar como revisados los documentos verificados desde Grafana
 salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
@@ -361,6 +363,25 @@ salud-fhir verificar-loinc              # comprobar la tabla LOINC en línea
 
 La primera pasada tarda: con `glm4:9b` un documento corto son decenas de segundos. Los documentos repetidos (mismo
 contenido) se detectan por hash y no vuelven a pasar por el modelo.
+
+### SNOMED CT (diagnósticos, alergias y vacunas)
+
+Hace falta la licencia de afiliado de SNOMED CT (gratuita en España, en el Área de Descarga del Ministerio de
+Sanidad). Se descargan tres paquetes RF2 de versiones compatibles: **Extensión para España del SNS**, **International
+Edition (Dependencia EE SNS)** y **Spanish Edition (Dependencia EE SNS)**, y se dejan sin descomprimir en
+`~/.local/share/salud-fhir/snomed/` (o en `[snomed] carpeta`). La licencia no permite redistribuirlos: ni los paquetes
+ni el índice van al repositorio ni a la carpeta sincronizada.
+
+`salud-fhir snomed-indice` crea `snomed_es.sqlite` (unos 50 MB, segundos) con los conceptos activos de trastorno,
+hallazgo, situación, evento, sustancia, organismo y producto medicinal, su término preferido en español (el de la
+Spanish Edition) y una búsqueda de texto con todas sus descripciones en español.
+
+`salud-fhir codificar-snomed` hace una llamada a Bedrock por documento: le pasa el texto del documento y, para cada
+diagnóstico, alergia y vacuna, los candidatos del índice. El modelo elige un candidato o ninguno (un código que no
+esté entre los candidatos se descarta) y clasifica cada diagnóstico como activo (`clinicalStatus` active), resuelto
+(resolved), descartado (`verificationStatus` refuted) o antecedente familiar (se convierte en `FamilyMemberHistory`).
+También codifica los ficheros revisados por una persona (conserva la etiqueta). Los documentos hechos se apuntan en
+`snomed_hecho.json` con la versión del índice; `--rehacer` los repite. El servicio semanal lo ejecuta tras `ejecutar`.
 
 ### Copia SQLite y Grafana
 

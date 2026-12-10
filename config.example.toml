@@ -37,3 +37,7 @@ grupo_sanguineo = "A+"   # opcional
 # Cola de los enlaces «Verificar…» de los dashboards (servicio salud-verificar). Con una clave rrsync -ro, el fichero.
 # Se aplica (documentos marcados como revisados) antes de cada exportar-sqlite.
 # cola = "alias-ssh-cola:verificaciones.jsonl"
+
+# SNOMED CT: carpeta con los paquetes RF2 y el índice (fuera del repo y de Nextcloud: licencia).
+# [snomed]
+# carpeta = "~/.local/share/salud-fhir/snomed"

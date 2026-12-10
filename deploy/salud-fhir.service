@@ -5,6 +5,7 @@ ConditionPathExists=%h/.config/salud-fhir/config.toml
 [Service]
 Type=oneshot
 ExecStart=%h/Software/json-fhir-creator/.venv/bin/salud-fhir ejecutar --max-coste 5
+ExecStart=%h/Software/json-fhir-creator/.venv/bin/salud-fhir codificar-snomed --max-coste 1
 # Always (also after a partly failed run): rebuild the SQLite copy and publish it if [grafana] publicar is set.
 ExecStopPost=%h/Software/json-fhir-creator/.venv/bin/salud-fhir exportar-sqlite
 Nice=10
